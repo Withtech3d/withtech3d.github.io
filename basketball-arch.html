@@ -723,6 +723,25 @@ TRUSSX.forEach(x => {
     sq(V(x, yT(s * OPEN) - 0.02, s * OPEN), V(x, yRB(s * OPEN) + 0.03, s * OPEN), 0.1);
   });
 });
+// 길이(32m) 방향 직선 트러스 (현장 사진 기준): 기둥과 기둥 사이(한 칸)마다 가운데에만 1자 수직재,
+// 그 양옆은 수직재 없이 같은 방향 사재가 이어지는 Z자 (칸 가운데 기준 대칭, 칸마다 반복). 처마 쪽 끝 칸은 한 방향.
+function xTruss(t, b, z, step, wChord, dWeb) {
+  const ed = [-HX, ...COLX, HX];
+  for (let k = 0; k < ed.length - 1; k++) {
+    const x0 = ed[k], x1 = ed[k + 1], L = x1 - x0, eave = k === 0 || k === ed.length - 2;
+    const n = eave ? Math.max(1, Math.round(L / step)) : 2 * Math.max(1, Math.round(L / (2 * step)));
+    const mid = (x0 + x1) / 2;
+    for (let i = 0; i < n; i++) {
+      const a = x0 + L * i / n, c = x0 + L * (i + 1) / n;
+      sq(V(a, t, z), V(c, t, z), wChord); sq(V(a, b, z), V(c, b, z), wChord);
+      // 위가 기둥 쪽, 아래가 칸 가운데 쪽 (곡선 트러스와 같은 방향)
+      const topLeft = eave ? k === ed.length - 2 : (a + c) / 2 < mid;
+      pipe(topLeft ? V(a, t, z) : V(a, b, z), topLeft ? V(c, b, z) : V(c, t, z), dWeb);
+      if (i === 0 || (!eave && i === n / 2)) pipe(V(a, b, z), V(a, t, z), dWeb);   // 1자 수직재: 기둥 위치와 칸 가운데에만
+    }
+  }
+  pipe(V(HX, b, z), V(HX, t, z), dWeb);
+}
 // 기둥 Ø216.3 + 방장 브레이스 Ø101.6
 [-COL_Z, COL_Z].forEach(z => {
   const s = Math.sign(z);
@@ -735,14 +754,8 @@ TRUSSX.forEach(x => {
     base.position.set(x, 0.06, z); scene.add(base);
   });
   // 긴 변 직선 트러스 (□100, Ø63.5)
-  const t = yB(z), b = t - 0.7, n = 40;
-  for (let i = 0; i < n; i++) {
-    const a = -HX + 2 * HX * i / n, c = -HX + 2 * HX * (i + 1) / n;
-    sq(V(a, t, z), V(c, t, z), 0.1); sq(V(a, b, z), V(c, b, z), 0.1);
-    pipe(a + c < 0 ? V(a, t, z) : V(a, b, z), a + c < 0 ? V(c, b, z) : V(c, t, z), 0.0635);   // Z자 사재 (가운데 기준 대칭)
-    pipe(V(a, b, z), V(a, t, z), 0.0635);   // 수직재
-    if (i === n - 1) pipe(V(c, b, z), V(c, t, z), 0.0635);
-  }
+  const t = yB(z), b = t - 0.7;
+  xTruss(t, b, z, 0.8, 0.1, 0.0635);
 });
 // 가로보 Ø63.5 (지붕 위 길이방향)
 for (let z = OPEN + 0.3; z <= HZ - 0.2; z += 0.9) [-1, 1].forEach(s => pipe(V(-HX, yT(s * z) + 0.1, s * z), V(HX, yT(s * z) + 0.1, s * z), 0.0635));
@@ -750,14 +763,8 @@ for (let z = -2.6; z <= 2.61; z += 0.65) pipe(V(-HX, yRT(z) + 0.05, z), V(HX, yR
 // 길이방향(세로) 트러스: 평면도 격자선 위치 + 개구부 양옆
 [-OPEN, OPEN].forEach(z => sq(V(-HX, yT(z) - 0.02, z), V(HX, yT(z) - 0.02, z), 0.1));   // 개구부 양옆 일자 부재
 [-5.75, 0, 5.75].forEach(z => {
-  const t = yT(z) - 0.02, b = yB(z), n = 20;
-  for (let i = 0; i < n; i++) {
-    const a = -HX + 2 * HX * i / n, c = -HX + 2 * HX * (i + 1) / n;
-    sq(V(a, t, z), V(c, t, z), 0.1); sq(V(a, b, z), V(c, b, z), 0.1);
-    pipe(a + c < 0 ? V(a, t, z) : V(a, b, z), a + c < 0 ? V(c, b, z) : V(c, t, z), 0.0635);   // Z자 사재 (가운데 기준 대칭)
-    pipe(V(a, b, z), V(a, t, z), 0.0635);   // 수직재
-    if (i === n - 1) pipe(V(c, b, z), V(c, t, z), 0.0635);
-  }
+  const t = yT(z) - 0.02, b = yB(z);
+  xTruss(t, b, z, 1.45, 0.1, 0.0635);
 });
 // 지붕처마 (긴 변 + 양 끝 아치)
 [-HZ, HZ].forEach(z => sq(V(-HX, yT(z) + 0.18, z), V(HX, yT(z) + 0.18, z), 0.09));

@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WITHTECH 차양 3D 제품관</title>
+<meta name="description" content="학교 농구장·스탠드·구령대·연결통로 차양을 3D로 직접 돌려보세요. 구조계산서 기준 실제 치수로 만든 모델입니다.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="WITHTECH 차양 3D 제품관">
+<meta property="og:description" content="농구장·스탠드·구령대·연결통로 차양을 3D로 직접 돌려보세요.">
+<meta property="og:image" content="img/new1.jpg">
+<meta name="theme-color" content="#0d1f38">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230d1f38'/%3E%3Cpath d='M6 24 Q16 6 26 24' fill='none' stroke='%232d6be0' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f7f5f0,#0d1622);--ink:light-dark(#13202e,#e7edf3);--muted:light-dark(#566475,#9aabbc);
+--line:light-dark(#dcd6ca,#243244);--card:light-dark(#ffffff,#132031);--sand:light-dark(#ebe2d2,#16212e);
+--navy:#132a4a;--navy2:#0d1f38;--blue:#1f5fd1;--blue-ink:light-dark(#1a4fb0,#7fa8ff)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Noto Sans KR",system-ui,sans-serif;-webkit-text-size-adjust:100%;word-break:keep-all;overflow-wrap:anywhere}
+img{max-width:100%;display:block}
+a{color:inherit}
+h1,h2,h3{line-height:1.2;text-wrap:balance;margin:0}
+.wrap{max-width:1180px;margin:0 auto;padding:0 max(5vw,18px)}
+
+/* 머리말 */
+.top{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--navy2) 94%,transparent);backdrop-filter:blur(8px);color:#fff}
+.top .wrap{display:flex;align-items:center;gap:12px;height:60px}
+.logo{display:flex;align-items:center;gap:8px;font-weight:900;letter-spacing:.02em;text-decoration:none;font-size:17px;flex:none}
+.logo i{display:block;width:9px;height:20px;transform:skewX(-18deg);border-radius:2px}
+.logo i:nth-child(1){background:#f05a22}.logo i:nth-child(2){background:#2d6be0}.logo i:nth-child(3){background:#8a8f96;margin-right:4px}
+.top nav{margin-left:auto;display:flex;gap:4px}
+.top nav a{text-decoration:none;font-size:15px;padding:8px 12px;border-radius:8px;color:#cfdbea;white-space:nowrap}
+.top nav a:hover{background:rgba(255,255,255,.08);color:#fff}
+.top nav a.cta{background:var(--blue);color:#fff;font-weight:700}
+
+/* 첫 화면 */
+.hero{background:var(--navy);color:#fff;padding:clamp(36px,6vw,72px) 0 clamp(30px,5vw,56px)}
+.kicker{font-size:14px;color:#9fb8da;margin:0 0 8px}
+.hero h1{font-size:clamp(30px,5.2vw,52px);font-weight:900;line-height:1.08}
+.hero .sub{color:#c6d4e6;margin:12px 0 0;max-width:58ch}
+
+/* 분류 카드 4개 */
+.cats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:clamp(24px,4vw,40px)}
+.cat{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:18px 18px 16px;border-radius:16px;border:2px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:#fff;font:inherit;text-align:left;cursor:pointer;transition:background .15s,border-color .15s,transform .15s}
+.cat:hover{background:rgba(255,255,255,.11);transform:translateY(-2px)}
+.cat[aria-selected=true]{background:#fff;color:var(--navy);border-color:#fff}
+.cat svg{width:100%;height:auto;aspect-ratio:16/9;color:#9fc0ff}
+.cat[aria-selected=true] svg{color:var(--blue)}
+.cat b{font-size:clamp(19px,2.2vw,24px);font-weight:900}
+.cat small{font-size:13px;opacity:.8;line-height:1.4}
+.cat .count{position:absolute;top:12px;right:12px;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--blue);color:#fff}
+.cat .count.soon{background:rgba(255,255,255,.18);color:#dbe6f5}
+.cat[aria-selected=true] .count.soon{background:#e8edf4;color:#566475}
+.cat:focus-visible,.mcard a:focus-visible,.top a:focus-visible{outline:3px solid #ffb020;outline-offset:3px}
+
+/* 모델 목록 */
+.list{padding:clamp(34px,5vw,60px) 0 clamp(48px,7vw,88px)}
+.list h2{font-size:clamp(24px,3.4vw,32px);font-weight:900}
+.list .lead{color:var(--muted);margin:8px 0 0;max-width:62ch}
+.models{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:18px;margin-top:22px}
+.mcard{display:flex;flex-direction:column;border-radius:16px;overflow:hidden;background:var(--card);border:1px solid var(--line);box-shadow:0 8px 24px rgba(13,31,56,.08)}
+.mcard img{width:100%;height:auto;aspect-ratio:16/10;object-fit:cover}
+.mcard .body{display:flex;flex-direction:column;gap:8px;padding:16px 18px 18px;flex:1}
+.mcard .code{font-size:13px;color:var(--muted)}
+.mcard h3{font-size:20px;font-weight:900}
+.mcard ul{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:2px 0 6px;padding:0}
+.mcard li{font-size:13px;padding:3px 10px;border-radius:999px;background:var(--sand)}
+.mcard a{margin-top:auto;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:46px;border-radius:10px;background:var(--blue);color:#fff;font-weight:700;text-decoration:none}
+.mcard a:hover{filter:brightness(1.08)}
+.empty{margin-top:22px;padding:28px 24px;border-radius:16px;border:2px dashed var(--line);background:var(--card);color:var(--muted)}
+.empty b{display:block;color:var(--ink);font-size:18px;margin-bottom:6px}
+
+footer{background:var(--navy2);color:#8fa3bb;font-size:13px;padding:22px 0}
+footer .wrap{display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:space-between}
+
+@media(max-width:860px){.cats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:420px){
+  .cats{gap:10px}.cat{padding:14px 12px 12px}.cat .count{top:8px;right:8px;font-size:11px}
+  .top nav a:not(.cta){display:none}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.cat{transition:none}.cat:hover{transform:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="logo" href="index.html" aria-label="WITHTECH 전체 제품"><i></i><i></i><i></i>WITHTECH</a>
+    <nav aria-label="주요 메뉴"><a href="#list">제품 목록</a><a class="cta" href="#contact">견적 문의</a></nav>
+  </div>
+</header>
+
+<main>
+<section class="hero">
+  <div class="wrap">
+    <p class="kicker">학교·공공시설 스테인리스 차양 · 구조계산서 기준 실제 치수 모델</p>
+    <h1>차양 3D 제품관</h1>
+    <p class="sub">설치할 곳을 고르면 해당 차양의 3D 모델을 볼 수 있습니다. 직접 돌려 보고, 지붕 색도 바꿔 보세요.</p>
+    <div class="cats" role="tablist" aria-label="제품 분류">
+      <button class="cat" role="tab" id="tab-basketball" data-cat="basketball" aria-controls="list" aria-selected="false">
+        <svg viewBox="0 0 160 90" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 40 Q80 4 146 40"/><path d="M58 22 Q80 12 102 22"/><path d="M24 36v42M56 26v52M104 26v52M136 36v42"/><path d="M10 80h140"/><path d="M62 80h36" stroke-width="2"/><circle cx="80" cy="80" r="1"/></svg>
+        <b>농구장</b><small>코트 전체를 덮는 대형 아치 차양</small><span class="count"></span>
+      </button>
+      <button class="cat" role="tab" id="tab-stand" data-cat="stand" aria-controls="list" aria-selected="false">
+        <svg viewBox="0 0 160 90" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 26 Q80 12 146 30"/><path d="M28 24v56M136 28v52"/><path d="M40 80h96M48 70h88M58 60h78M68 50h68"/><path d="M40 80v-10h8v-10h10v-10h10"/><path d="M10 80h140"/></svg>
+        <b>스탠드</b><small>관람석 위를 덮는 차양</small><span class="count"></span>
+      </button>
+      <button class="cat" role="tab" id="tab-stage" data-cat="stage" aria-controls="list" aria-selected="false">
+        <svg viewBox="0 0 160 90" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M34 30 Q80 12 126 30"/><path d="M44 27v37M116 27v37"/><path d="M30 64h100v14H30z"/><path d="M62 64v-6h36v6"/><path d="M10 80h140"/></svg>
+        <b>구령대</b><small>운동장 구령대·무대 지붕</small><span class="count"></span>
+      </button>
+      <button class="cat" role="tab" id="tab-walkway" data-cat="walkway" aria-controls="list" aria-selected="false">
+        <svg viewBox="0 0 160 90" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 34h28v46"/><path d="M152 34h-28v46"/><path d="M36 44 Q80 30 124 44"/><path d="M58 40v40M80 37v43M102 40v40"/><path d="M8 80h144"/></svg>
+        <b>연결통로</b><small>건물 사이 비 가림 통로</small><span class="count"></span>
+      </button>
+    </div>
+  </div>
+</section>
+
+<section class="list" id="list" role="tabpanel" aria-live="polite">
+  <div class="wrap">
+    <h2 id="listTitle"></h2>
+    <p class="lead" id="listLead"></p>
+    <div id="listBody"></div>
+  </div>
+</section>
+
+<section id="contact" style="background:var(--sand);padding:clamp(36px,5vw,60px) 0">
+  <div class="wrap">
+    <h2 style="font-size:clamp(24px,3.4vw,32px);font-weight:900">견적·현장 실측 문의</h2>
+    <p class="lead" style="color:var(--muted);margin:8px 0 0">설치할 곳의 사진이나 도면을 보내 주시면 맞는 모델과 크기를 안내해 드립니다.</p>
+    <p style="margin:14px 0 0;font-size:18px;font-weight:700">전화 031-226-1344 · 이메일 wit1344@naver.com</p>
+  </div>
+</section>
+</main>
+
+<footer><div class="wrap"><span>WITHTECH · 차양 3D 제품관</span><span>Tel (031) 226-1344 · Fax (031) 226-1345 · wit1344@naver.com</span></div></footer>
+
+<script>
+// ===== 제품 목록 =====
+// 새 3D 모델을 추가할 때는 MODELS에 한 줄만 넣으면 됩니다. (cat: basketball / stand / stage / walkway)
+const CATS = {
+  basketball: { name: '농구장', lead: '학교·공공 농구장 코트 전체를 덮는 차양입니다.' },
+  stand:      { name: '스탠드', lead: '운동장 관람석(스탠드) 위를 덮는 차양입니다.' },
+  stage:      { name: '구령대', lead: '운동장 구령대와 야외 무대를 덮는 차양입니다.' },
+  walkway:    { name: '연결통로', lead: '건물과 건물 사이를 잇는 비 가림 통로입니다.' }
+};
+const MODELS = [
+  { cat: 'basketball', name: '아치형 차양', code: 'SafetyF-WT015A', href: 'basketball-arch.html', img: 'img/new1.jpg',
+    alt: '학교 농구장에 시공한 아치형 차양', facts: ['32.3 × 20m', '기둥 12개', '솟을지붕', '구조계산서 확인'] }
+];
+
+const tabs = [...document.querySelectorAll('.cat')];
+tabs.forEach(t => {
+  const n = MODELS.filter(m => m.cat === t.dataset.cat).length, c = t.querySelector('.count');
+  c.textContent = n ? `모델 ${n}개` : '준비 중'; c.classList.toggle('soon', !n);
+});
+const esc = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+function show(cat, scroll) {
+  if (!CATS[cat]) cat = 'basketball';
+  tabs.forEach(t => t.setAttribute('aria-selected', t.dataset.cat === cat));
+  document.getElementById('list').setAttribute('aria-labelledby', 'tab-' + cat);
+  const list = MODELS.filter(m => m.cat === cat);
+  document.getElementById('listTitle').textContent = CATS[cat].name + ' 차양';
+  document.getElementById('listLead').textContent = CATS[cat].lead + (list.length ? ' 모델을 고르면 3D로 볼 수 있습니다.' : '');
+  document.getElementById('listBody').innerHTML = list.length
+    ? '<div class="models">' + list.map(m => `
+        <article class="mcard">
+          <img src="${esc(m.img)}" alt="${esc(m.alt)}" loading="lazy" width="640" height="400">
+          <div class="body">
+            <span class="code">${esc(m.code)}</span>
+            <h3>${esc(m.name)}</h3>
+            <ul>${m.facts.map(f => `<li>${esc(f)}</li>`).join('')}</ul>
+            <a href="${esc(m.href)}">3D로 보기 →</a>
+          </div>
+        </article>`).join('') + '</div>'
+    : `<div class="empty"><b>3D 모델 준비 중입니다</b>${esc(CATS[cat].name)} 차양 모델은 도면 작업 후 이곳에 추가됩니다. 시공 문의는 아래 연락처로 주세요.</div>`;
+  if (location.hash !== '#' + cat) history.replaceState(null, '', '#' + cat);
+  if (scroll) document.getElementById('list').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+}
+tabs.forEach((t, i) => {
+  t.addEventListener('click', () => show(t.dataset.cat, true));
+  t.addEventListener('keydown', e => {   // 화살표로 분류 이동
+    const k = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!k) return;
+    e.preventDefault(); const n = tabs[(i + k + tabs.length) % tabs.length]; n.focus(); show(n.dataset.cat, false);
+  });
+});
+addEventListener('hashchange', () => { const c = location.hash.slice(1); if (CATS[c]) show(c, false); });
+show(location.hash.slice(1), false);
+</script>
+</body>
+</html>

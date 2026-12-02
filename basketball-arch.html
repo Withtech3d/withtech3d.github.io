@@ -724,7 +724,7 @@ TRUSSX.forEach(x => {
   });
 });
 // 길이(32m) 방향 직선 트러스 (현장 사진 기준): 기둥과 기둥 사이(한 칸)마다 가운데에만 1자 수직재,
-// 그 양옆은 수직재 없이 같은 방향 사재가 이어지는 Z자 (칸 가운데 기준 대칭, 칸마다 반복). 처마 쪽 끝 칸은 한 방향.
+// 그 양옆은 수직재 없이 같은 방향 사재가 이어지는 Z자 (칸 가운데 기준 대칭, 칸마다 반복). 처마 쪽 끝 칸은 한 방향(칸 사이와 반대).
 function xTruss(t, b, z, step, wChord, dWeb) {
   const ed = [-HX, ...COLX, HX];
   for (let k = 0; k < ed.length - 1; k++) {
@@ -735,7 +735,7 @@ function xTruss(t, b, z, step, wChord, dWeb) {
       const a = x0 + L * i / n, c = x0 + L * (i + 1) / n;
       sq(V(a, t, z), V(c, t, z), wChord); sq(V(a, b, z), V(c, b, z), wChord);
       // 위가 기둥 쪽, 아래가 칸 가운데 쪽 (곡선 트러스와 같은 방향)
-      const topLeft = eave ? k === ed.length - 2 : (a + c) / 2 < mid;
+      const topLeft = eave ? k === 0 : (a + c) / 2 < mid;   // 처마 칸(마지막 기둥 바깥)은 기둥 쪽이 아래, 끝단 쪽이 위
       pipe(topLeft ? V(a, t, z) : V(a, b, z), topLeft ? V(c, b, z) : V(c, t, z), dWeb);
       if (i === 0 || (!eave && i === n / 2)) pipe(V(a, b, z), V(a, t, z), dWeb);   // 1자 수직재: 기둥 위치와 칸 가운데에만
     }

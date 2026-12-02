@@ -701,14 +701,16 @@ function chord(x, f, z0, z1, n, w) {
   for (let i = 0; i < n; i++) { const a = z0 + (z1 - z0) * i / n, b = z0 + (z1 - z0) * (i + 1) / n; sq(V(x, f(a), a), V(x, f(b), b), w); }
 }
 
-// 곡선 트러스 (상·하현 □130, 사재 Ø76.3)
+// 곡선 트러스 (상·하현 □130, 사재 Ø76.3) — 수직재 + Z자 사재
 const N = 24;
 TRUSSX.forEach(x => {
   chord(x, yT, -HZ, HZ, 30, 0.13);
   chord(x, yB, -COL_Z, COL_Z, N, 0.13);
   for (let i = 0; i < N; i++) {
     const a = -COL_Z + 2 * COL_Z * i / N, b = -COL_Z + 2 * COL_Z * (i + 1) / N;
-    pipe(i % 2 ? V(x, yB(a), a) : V(x, yT(a), a), i % 2 ? V(x, yT(b), b) : V(x, yB(b), b), 0.0763);
+    // Z자(N형) 사재: 가운데를 기준으로 좌우 대칭, 한쪽 안에서는 모두 같은 방향 (단면도 기준)
+    const L = a + b < 0;
+    pipe(L ? V(x, yT(a), a) : V(x, yB(a), a), L ? V(x, yB(b), b) : V(x, yT(b), b), 0.0763);
     pipe(V(x, yB(a), a), V(x, yT(a), a), 0.0763);   // 수직재(1자 파이프) 매 절점
   }
   [-1, 1].forEach(s => pipe(V(x, yB(s * COL_Z), s * COL_Z), V(x, yT(s * COL_Z), s * COL_Z), 0.0763));
@@ -737,7 +739,7 @@ TRUSSX.forEach(x => {
   for (let i = 0; i < n; i++) {
     const a = -HX + 2 * HX * i / n, c = -HX + 2 * HX * (i + 1) / n;
     sq(V(a, t, z), V(c, t, z), 0.1); sq(V(a, b, z), V(c, b, z), 0.1);
-    pipe(i % 2 ? V(a, b, z) : V(a, t, z), i % 2 ? V(c, t, z) : V(c, b, z), 0.0635);
+    pipe(a + c < 0 ? V(a, t, z) : V(a, b, z), a + c < 0 ? V(c, b, z) : V(c, t, z), 0.0635);   // Z자 사재 (가운데 기준 대칭)
     pipe(V(a, b, z), V(a, t, z), 0.0635);   // 수직재
     if (i === n - 1) pipe(V(c, b, z), V(c, t, z), 0.0635);
   }
@@ -752,7 +754,7 @@ for (let z = -2.6; z <= 2.61; z += 0.65) pipe(V(-HX, yRT(z) + 0.05, z), V(HX, yR
   for (let i = 0; i < n; i++) {
     const a = -HX + 2 * HX * i / n, c = -HX + 2 * HX * (i + 1) / n;
     sq(V(a, t, z), V(c, t, z), 0.1); sq(V(a, b, z), V(c, b, z), 0.1);
-    pipe(i % 2 ? V(a, b, z) : V(a, t, z), i % 2 ? V(c, t, z) : V(c, b, z), 0.0635);
+    pipe(a + c < 0 ? V(a, t, z) : V(a, b, z), a + c < 0 ? V(c, b, z) : V(c, t, z), 0.0635);   // Z자 사재 (가운데 기준 대칭)
     pipe(V(a, b, z), V(a, t, z), 0.0635);   // 수직재
     if (i === n - 1) pipe(V(c, b, z), V(c, t, z), 0.0635);
   }

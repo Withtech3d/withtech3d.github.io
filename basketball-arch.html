@@ -721,13 +721,13 @@ TRUSSX.forEach(x => {
     sq(V(x, yB(s * COL_Z), s * COL_Z), V(x, yT(s * HZ), s * HZ), 0.13);
     pipe(V(x, yB(s * COL_Z), s * COL_Z), V(x, yT(s * (COL_Z + 0.6)), s * (COL_Z + 0.6)), 0.0763);
   });
-  // 솟을지붕 트러스 + 받침
-  chord(x, yRT, -RW, RW, 12, 0.06); chord(x, yRB, -RW, RW, 12, 0.06);
+  // 솟을지붕 안쪽: 링 띠(렌즈) 마감 없이 R 곡선보 하나 + 1자 연결기둥 + 대각 사재 (링 띠는 맨 앞·뒤 끝단에만)
+  chord(x, yRT, -RW, RW, 12, 0.06);
   [-1, 1].forEach(s => {
     // 솟을지붕 받침 (단면도 기준): 개구부 가장자리(±2.0)에 1자 연결기둥(□100) 하나,
     // 그 기둥 꼭대기에서 안쪽 아래로 사재 하나 → 아래 아치 트러스 윗면 ±1.33 지점
-    sq(V(x, yT(s * OPEN) - 0.02, s * OPEN), V(x, yRB(s * OPEN) + 0.03, s * OPEN), 0.1);
-    pipe(V(x, yRB(s * OPEN), s * (OPEN - 0.05)), V(x, yT(s * 1.33), s * 1.33), 0.06);
+    sq(V(x, yT(s * OPEN) - 0.02, s * OPEN), V(x, yRT(s * OPEN) - 0.02, s * OPEN), 0.1);
+    pipe(V(x, yRT(s * OPEN) - 0.04, s * (OPEN - 0.05)), V(x, yT(s * 1.33), s * 1.33), 0.06);
   });
 });
 // 길이(32m) 방향 직선 트러스 (현장 사진 기준): 기둥과 기둥 사이(한 칸)마다 가운데 1자 수직재,

@@ -663,9 +663,9 @@ const COL_Z = 8.8, COL_H = 6.0;            // 기둥 열 간격 17,600 (양쪽 �
 const COLX = [1.96, 7.76, 13.66, 19.56, 25.36, 30.36].map(v => +(v - HX).toFixed(3));
 const TRUSSX = []; COLX.forEach((x, i) => { TRUSSX.push(x); if (i < COLX.length - 1) TRUSSX.push(+((x + COLX[i + 1]) / 2).toFixed(3)); }); // 기둥 + 기둥 사이 중간 트러스
 const RISE = 2.5;                          // 라이즈 2,500
-const R = (HZ * HZ + RISE * RISE) / (2 * RISE), TOP = COL_H + 0.2 + (R - Math.sqrt(R * R - COL_Z * COL_Z));   // 기둥 위 트러스 하현 = 6,000
+const R = (HZ * HZ + RISE * RISE) / (2 * RISE), TOP = COL_H + 0.79 + (R - Math.sqrt(R * R - COL_Z * COL_Z));   // 기둥 위 트러스 하현 = 6,000
 const yT = z => TOP - (R - Math.sqrt(R * R - z * z));
-const depth = z => { const a = Math.abs(z); return a <= 7 ? 0.79 : 0.79 - (a - 7) / (COL_Z - 7) * (0.79 - 0.2); };
+const depth = z => 0.79;   // 곡선 트러스 춤 일정: 상·하현이 같은 R (단면도 기준, 기둥까지 평행)
 const yB = z => yT(z) - depth(z);
 const OPEN = 2.0;                          // 기존 지붕 뚫린 공간 ±2.0
 const RW = 2.9, RR = 7.4, RTOP = TOP + 0.95;   // 솟을지붕 폭 5,800, 가운데 높이 아래 트러스 위 약 950, 끝단 처짐 약 590 (단면도 실측)
@@ -716,6 +716,11 @@ TRUSSX.forEach(x => {
     pipe(V(x, yB(a), a), V(x, yT(a), a), 0.0763);   // 수직재(1자 파이프) 매 절점
   }
   [-1, 1].forEach(s => pipe(V(x, yB(s * COL_Z), s * COL_Z), V(x, yT(s * COL_Z), s * COL_Z), 0.0763));
+  // 기둥 바깥 처마: 하현이 기둥 위에서 처마 끝까지 올라가 상현과 만나고, 사재 하나로 받침 (단면도 기준)
+  [-1, 1].forEach(s => {
+    sq(V(x, yB(s * COL_Z), s * COL_Z), V(x, yT(s * HZ), s * HZ), 0.13);
+    pipe(V(x, yB(s * COL_Z), s * COL_Z), V(x, yT(s * (COL_Z + 0.6)), s * (COL_Z + 0.6)), 0.0763);
+  });
   // 솟을지붕 트러스 + 받침
   chord(x, yRT, -RW, RW, 12, 0.06); chord(x, yRB, -RW, RW, 12, 0.06);
   [-1, 1].forEach(s => {

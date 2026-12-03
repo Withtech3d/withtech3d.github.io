@@ -776,6 +776,8 @@ for (let z = -2.6; z <= 2.61; z += 0.65) pipe(V(-HX, yRT(z) + 0.05, z), V(HX, yR
 });
 // 지붕처마 (긴 변 + 양 끝 아치)
 [-HZ, HZ].forEach(z => sq(V(-HX, yT(z) + 0.18, z), V(HX, yT(z) + 0.18, z), 0.09));
+// 솟을지붕 R 끝자락(긴 변 양쪽)도 아래 지붕 처마와 같은 파이프(□90)로 마감
+[-RW, RW].forEach(z => sq(V(-HX, yRT(z) - 0.08 + 0.18, z), V(HX, yRT(z) - 0.08 + 0.18, z), 0.09));
 [-HX, HX].forEach(x => {
   chord(x, z => yT(z) + 0.05, -HZ, -OPEN, 12, 0.06); chord(x, z => yT(z) + 0.05, OPEN, HZ, 12, 0.06);
   chord(x, yRT, -RW, RW, 12, 0.06);

@@ -162,7 +162,7 @@ tr:last-child td{border-bottom:0}
 .recfig li{border-left:3px solid var(--blue);padding-left:12px}
 .recfig b{display:block;font-size:clamp(26px,3.6vw,36px);font-weight:900;line-height:1.1}
 .recfig span{font-size:14px;color:var(--muted)}
-.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:24px 0 14px;padding-bottom:2px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:24px 0 14px;padding-bottom:2px}   /* 지역 버튼은 줄바꿈 (가로 스크롤은 마우스로 못 넘김) */
 .chips::-webkit-scrollbar{display:none}
 .chip{flex:none;font:inherit;font-size:14px;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;white-space:nowrap}
 .chip[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}

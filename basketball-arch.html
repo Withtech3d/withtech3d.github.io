@@ -716,11 +716,7 @@ TRUSSX.forEach(x => {
     pipe(V(x, yB(a), a), V(x, yT(a), a), 0.0763);   // 수직재(1자 파이프) 매 절점
   }
   [-1, 1].forEach(s => pipe(V(x, yB(s * COL_Z), s * COL_Z), V(x, yT(s * COL_Z), s * COL_Z), 0.0763));
-  // 기둥 바깥 처마: 하현이 기둥 위에서 처마 끝까지 올라가 상현과 만나고, 사재 하나로 받침 (단면도 기준)
-  [-1, 1].forEach(s => {
-    sq(V(x, yB(s * COL_Z), s * COL_Z), V(x, yT(s * HZ), s * HZ), 0.13);
-    pipe(V(x, yB(s * COL_Z), s * COL_Z), V(x, yT(s * (COL_Z + 0.6)), s * (COL_Z + 0.6)), 0.0763);
-  });
+  // 기둥 바깥 처마는 상현만 (도면의 옆으로 누운 V자는 홈통 선이라 모델에서 뺌)
   // 솟을지붕 안쪽: 링 띠(렌즈) 마감 없이 R 곡선보 하나 + 1자 연결기둥 + 대각 사재 (링 띠는 맨 앞·뒤 끝단에만)
   chord(x, yRT, -RW, RW, 12, 0.06);
   [-1, 1].forEach(s => {

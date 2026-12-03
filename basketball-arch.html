@@ -717,18 +717,19 @@ TRUSSX.forEach(x => {
   // 솟을지붕 트러스 + 받침
   chord(x, yRT, -RW, RW, 12, 0.06); chord(x, yRB, -RW, RW, 12, 0.06);
   [-1, 1].forEach(s => {
-    pipe(V(x, yT(s * 1.7), s * 1.7), V(x, yRB(s * 2.2), s * 2.2), 0.06);
-    pipe(V(x, yT(s * 2.7), s * 2.7), V(x, yRB(s * 2.2), s * 2.2), 0.06);
-    // 연결기둥: 개구부 가장자리(±2.0)에서 아래 아치 트러스 윗면 → 솟을지붕 트러스 아랫면 (단면도 기준, □100)
+    // 솟을지붕 받침 (단면도 기준): 개구부 가장자리(±2.0)에 1자 연결기둥(□100) 하나,
+    // 그 기둥 꼭대기에서 안쪽 아래로 사재 하나 → 아래 아치 트러스 윗면 ±1.33 지점
     sq(V(x, yT(s * OPEN) - 0.02, s * OPEN), V(x, yRB(s * OPEN) + 0.03, s * OPEN), 0.1);
+    pipe(V(x, yRB(s * OPEN), s * (OPEN - 0.05)), V(x, yT(s * 1.33), s * 1.33), 0.06);
   });
 });
 // 길이(32m) 방향 직선 트러스 (현장 사진 기준): 기둥과 기둥 사이(한 칸)마다 가운데에만 1자 수직재,
 // 그 양옆은 수직재 없이 같은 방향 사재가 이어지는 Z자 (칸 가운데 기준 대칭, 칸마다 반복). 처마 쪽 끝 칸은 한 방향(칸 사이와 반대).
-function xTruss(t, b, z, step, wChord, dWeb) {
-  const ed = [-HX, ...COLX, HX];
+// 처마로 튀어나오는 건 기둥 줄 트러스뿐 (eaves=false면 양 끝 기둥 줄에서 끝남).
+function xTruss(t, b, z, step, wChord, dWeb, eaves = true) {
+  const ed = eaves ? [-HX, ...COLX, HX] : [...COLX];
   for (let k = 0; k < ed.length - 1; k++) {
-    const x0 = ed[k], x1 = ed[k + 1], L = x1 - x0, eave = k === 0 || k === ed.length - 2;
+    const x0 = ed[k], x1 = ed[k + 1], L = x1 - x0, eave = eaves && (k === 0 || k === ed.length - 2);
     const n = eave ? Math.max(1, Math.round(L / step)) : 2 * Math.max(1, Math.round(L / (2 * step)));
     const mid = (x0 + x1) / 2;
     for (let i = 0; i < n; i++) {
@@ -740,7 +741,7 @@ function xTruss(t, b, z, step, wChord, dWeb) {
       if (i === 0 || (!eave && i === n / 2)) pipe(V(a, b, z), V(a, t, z), dWeb);   // 1자 수직재: 기둥 위치와 칸 가운데에만
     }
   }
-  pipe(V(HX, b, z), V(HX, t, z), dWeb);
+  pipe(V(ed[ed.length - 1], b, z), V(ed[ed.length - 1], t, z), dWeb);
 }
 // 기둥 Ø216.3 + 방장 브레이스 Ø101.6
 [-COL_Z, COL_Z].forEach(z => {
@@ -764,7 +765,7 @@ for (let z = -2.6; z <= 2.61; z += 0.65) pipe(V(-HX, yRT(z) + 0.05, z), V(HX, yR
 [-OPEN, OPEN].forEach(z => sq(V(-HX, yT(z) - 0.02, z), V(HX, yT(z) - 0.02, z), 0.1));   // 개구부 양옆 일자 부재
 [-5.75, 0, 5.75].forEach(z => {
   const t = yT(z) - 0.02, b = yB(z);
-  xTruss(t, b, z, 1.45, 0.1, 0.0635);
+  xTruss(t, b, z, 1.45, 0.1, 0.0635, false);   // 안쪽 트러스는 양 끝 기둥 줄까지만 (처마로 안 튀어나옴)
 });
 // 지붕처마 (긴 변 + 양 끝 아치)
 [-HZ, HZ].forEach(z => sq(V(-HX, yT(z) + 0.18, z), V(HX, yT(z) + 0.18, z), 0.09));

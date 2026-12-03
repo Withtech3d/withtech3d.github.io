@@ -668,9 +668,11 @@ const yT = z => TOP - (R - Math.sqrt(R * R - z * z));
 const depth = z => { const a = Math.abs(z); return a <= 7 ? 0.79 : 0.79 - (a - 7) / (COL_Z - 7) * (0.79 - 0.2); };
 const yB = z => yT(z) - depth(z);
 const OPEN = 2.0;                          // 기존 지붕 뚫린 공간 ±2.0
-const RW = 2.9, RR = 6.36, RTOP = TOP + 1.1;   // 솟을지붕 폭 5,800
+const RW = 2.9, RR = 7.4, RTOP = TOP + 0.95;   // 솟을지붕 폭 5,800, 가운데 높이 아래 트러스 위 약 950, 끝단 처짐 약 590 (단면도 실측)
 const yRT = z => RTOP - (RR - Math.sqrt(RR * RR - z * z));
-const yRB = z => yRT(z) - 0.42;
+// 솟을지붕 링 띠: 가운데 춤 약 320, 연결기둥 위치 약 230, 양 끝에서 위 곡선과 만나는 렌즈 모양 (단면도 실측)
+const depthR = z => Math.max(0.02, 0.32 * Math.sqrt(Math.max(0, 1 - (z / RW) ** 2)));
+const yRB = z => yRT(z) - depthR(z);
 const FX = 15.5, FZ = 8.5, NET_H = 6.0;    // 코트 바닥판: 기둥 안쪽
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
@@ -723,8 +725,8 @@ TRUSSX.forEach(x => {
     pipe(V(x, yRB(s * OPEN), s * (OPEN - 0.05)), V(x, yT(s * 1.33), s * 1.33), 0.06);
   });
 });
-// 길이(32m) 방향 직선 트러스 (현장 사진 기준): 기둥과 기둥 사이(한 칸)마다 가운데에만 1자 수직재,
-// 그 양옆은 수직재 없이 같은 방향 사재가 이어지는 Z자 (칸 가운데 기준 대칭, 칸마다 반복). 처마 쪽 끝 칸은 한 방향(칸 사이와 반대).
+// 길이(32m) 방향 직선 트러스 (현장 사진 기준): 기둥과 기둥 사이(한 칸)마다 가운데 1자 수직재,
+// 그 양옆은 절점마다 1자 수직재 + 같은 방향 사재가 이어지는 Z자 (칸 가운데 기준 대칭, 칸마다 반복). 처마 쪽 끝 칸은 한 방향(칸 사이와 반대).
 // 처마로 튀어나오는 건 기둥 줄 트러스뿐 (eaves=false면 양 끝 기둥 줄에서 끝남).
 function xTruss(t, b, z, step, wChord, dWeb, eaves = true) {
   const ed = eaves ? [-HX, ...COLX, HX] : [...COLX];
@@ -738,7 +740,7 @@ function xTruss(t, b, z, step, wChord, dWeb, eaves = true) {
       // 위가 기둥 쪽, 아래가 칸 가운데 쪽 (곡선 트러스와 같은 방향)
       const topLeft = eave ? k === 0 : (a + c) / 2 < mid;   // 처마 칸(마지막 기둥 바깥)은 기둥 쪽이 아래, 끝단 쪽이 위
       pipe(topLeft ? V(a, t, z) : V(a, b, z), topLeft ? V(c, b, z) : V(c, t, z), dWeb);
-      if (i === 0 || (!eave && i === n / 2)) pipe(V(a, b, z), V(a, t, z), dWeb);   // 1자 수직재: 기둥 위치와 칸 가운데에만
+      pipe(V(a, b, z), V(a, t, z), dWeb);   // 1자 수직재: 절점마다 (칸 가운데 1자 포함) — Z자 사이마다 1자
     }
   }
   pipe(V(ed[ed.length - 1], b, z), V(ed[ed.length - 1], t, z), dWeb);
@@ -776,10 +778,10 @@ for (let z = -2.6; z <= 2.61; z += 0.65) pipe(V(-HX, yRT(z) + 0.05, z), V(HX, yR
 // 솟을지붕 링 장식
 const ringGeo = new THREE.TorusGeometry(0.15, 0.02, 12, 40);
 const ringPos = [];
-[-HX, HX].forEach(x => { for (let z = -2.45; z <= 2.46; z += 0.61) ringPos.push([x, (yRT(z) + yRB(z)) / 2, z]); });   // 링 장식은 맨 앞·맨 뒤 끝단에만
+[-HX, HX].forEach(x => { for (let z = -2.45; z <= 2.46; z += 0.6125) ringPos.push([x, (yRT(z) + yRB(z)) / 2, z, depthR(z) * 0.36 / 0.15]); });   // 링 장식은 맨 앞·맨 뒤 끝단에만, 띠 춤에 맞춰 끝으로 갈수록 작게
 const rings = new THREE.InstancedMesh(ringGeo, steel, ringPos.length);
 { const m = new THREE.Matrix4(), q = new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), Math.PI / 2), one = V(1, 1, 1);
-  ringPos.forEach(([x, y, z], i) => { m.compose(V(x, y, z), q, one); rings.setMatrixAt(i, m); }); }
+  ringPos.forEach(([x, y, z, k], i) => { m.compose(V(x, y, z), q, V(k, k, k)); rings.setMatrixAt(i, m); }); }
 rings.castShadow = true; scene.add(rings);
 // [-HX, HX] 끝단 솟을지붕 하현
 [-HX, HX].forEach(x => chord(x, yRB, -RW, RW, 12, 0.05));

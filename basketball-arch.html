@@ -762,7 +762,7 @@ function xTruss(t, b, z, step, wChord, dWeb, eaves = true) {
     base.position.set(x, 0.06, z); scene.add(base);
   });
   // 긴 변 직선 트러스 (□100, Ø63.5)
-  const t = yB(z), b = t - 0.7;
+  const t = yT(z), b = yB(z);   // 정면(곡선) 트러스와 같은 높이: 상·하현 높이를 맞춤
   xTruss(t, b, z, 0.8, 0.1, 0.0635);
 });
 // 가로보 Ø63.5 (지붕 위 길이방향)

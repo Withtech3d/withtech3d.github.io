@@ -80,7 +80,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:space-betw
 @media(max-width:860px){.cats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:420px){
   .cats{gap:10px}.cat{padding:14px 12px 12px}.cat .count{top:8px;right:8px;font-size:11px}
-  .top nav a:not(.cta){display:none}
+  .top nav a:not(.cta):not(.keep){display:none}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.cat{transition:none}.cat:hover{transform:none}}
 </style>
@@ -89,7 +89,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:space-betw
 <header class="top">
   <div class="wrap">
     <a class="logo" href="index.html" aria-label="WITHTECH 전체 제품"><i></i><i></i><i></i>WITHTECH</a>
-    <nav aria-label="주요 메뉴"><a href="#list">제품 목록</a><a class="cta" href="#contact">견적 문의</a></nav>
+    <nav aria-label="주요 메뉴"><a href="#list">제품 목록</a><a class="keep" href="color.html">3D 색상표</a><a class="cta" href="#contact">견적 문의</a></nav>
   </div>
 </header>
 

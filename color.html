@@ -1,0 +1,1556 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>위드테크 차양 3D 색상표</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Michroma&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 시공 현장 실무 도구 — 담백하고 정확하게
+   IDEA: 도면을 올리면 3D 차양이 서고, 지붕에 색을 입혀 색상표 한 장으로 출력
+   PICTURE: 큰 3D 뷰(처음엔 도면 인식 화면), 마지막엔 출력될 색상표 시트
+   COLOUR and TYPE: 석재 회색 바탕, 흰 패널, 먹색, 포인트 주황 / Noto Sans KR + Michroma
+   LAYOUT: 단계 표시 → 왼쪽 큰 화면, 오른쪽 도구 열, 600px 아래는 화면→도구 순 */
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#22201d);--ink:light-dark(#151412,#ece8e2);--mut:light-dark(#68625b,#a39d95);--line:light-dark(#d3cec7,#3a3631);--acc:#f25d00;--accInk:#fff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+[hidden]{display:none!important}
+.top{padding:20px max(4vw,16px) 6px;max-width:1500px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px 24px;align-items:end;justify-content:space-between}
+h1{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0;text-wrap:balance}
+.steps{display:flex;gap:6px;flex-wrap:wrap;margin:0;padding:0;list-style:none}
+.steps button{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--panel);color:var(--mut);border-radius:20px;padding:0 14px;min-height:38px;cursor:pointer}
+.steps button b{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--line);color:var(--ink);font-size:12px;margin-right:6px}
+.steps button[aria-current=step]{color:var(--ink);border-color:var(--ink)}.steps button[aria-current=step] b{background:var(--acc);color:#fff}
+.steps button:disabled{opacity:.5;cursor:default}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:20px;padding:12px max(4vw,16px) 40px;max-width:1500px;margin:0 auto;align-items:start}
+.stage{position:sticky;top:12px}
+.paper{background:#fff;border-radius:8px;box-shadow:0 1px 0 rgba(0,0,0,.06),0 14px 34px -14px rgba(0,0,0,.35);overflow:hidden}
+canvas#cv{display:block;width:100%;height:auto;touch-action:pan-y pinch-zoom;cursor:crosshair}
+#v3{position:relative;aspect-ratio:16/10;background:#dce6ee;min-height:300px}
+#v3>canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block;touch-action:none;cursor:pointer}
+#v3msg{position:absolute;left:12px;top:10px;font-size:13px;color:#2a3440;background:rgba(255,255,255,.85);padding:3px 8px;border-radius:6px;pointer-events:none}
+#ov{position:absolute;inset:0;z-index:2;display:grid;place-items:center;padding:20px;background:linear-gradient(#eef2f5,#dce6ee);color:#1d242c;text-align:center;overflow:auto}
+#ov h2{font-size:clamp(22px,3vw,30px);margin:10px 0 4px;line-height:1.2}
+#ov p{margin:0 auto 16px;max-width:460px;color:#4a5560;font-size:15px}
+.spin{width:54px;height:54px;margin:0 auto;border-radius:50%;border:5px solid rgba(29,36,44,.12);border-top-color:var(--acc)}
+.idle .spin{border-top-color:rgba(29,36,44,.35)}
+@media(prefers-reduced-motion:no-preference){.spin{animation:sp 1s linear infinite}.idle .spin{animation-duration:2.4s}@keyframes sp{to{transform:rotate(1turn)}}}
+.ovf{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:480px;margin:0 auto 14px}.drop.opt{grid-column:1/-1;grid-template-columns:auto auto auto;align-items:center;gap:10px;padding:8px;font-size:13px}.drop.opt .dz svg,.drop.opt img{width:34px;height:26px}.drop.big{max-width:480px;margin:0 auto;padding:18px 10px}.drop input{display:none}
+.dwl{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:12px auto 0;max-width:520px}
+.dwi{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #c8d2da;border-radius:10px;padding:5px 6px 5px 5px;font-size:13px;color:#1d242c;max-width:240px}
+.dwi img{width:46px;height:34px;object-fit:contain;background:#f3f5f7;border-radius:4px}.dwi span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:130px}.dwi em{white-space:nowrap;font-style:normal;color:#9a5a00;font-size:12px}
+.dwi button{border:0;background:#eef1f4;color:#445;width:28px;height:28px;border-radius:50%;cursor:pointer;font-size:15px;flex:none}
+aside .dwl{justify-content:flex-start;margin:0 0 10px}aside .dwi{background:var(--panel);color:var(--ink);border-color:var(--line)}
+.kick{font-weight:700;color:var(--acc)!important;margin:12px 0 0!important;font-size:15px!important}
+.drop{display:grid;gap:4px;justify-items:center;padding:14px 8px;border:2px dashed #9aa8b4;border-radius:12px;background:rgba(255,255,255,.7);cursor:pointer;font-size:14px;color:#1d242c}
+.drop b{font-size:16px}.drop.ok{border-style:solid;border-color:#2e8b57;background:#fff}.drop img{width:80px;height:56px;object-fit:contain;background:#fff;border-radius:4px}
+.drop input{display:none}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.seg{display:inline-flex;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:3px}
+.seg button{border:0;background:none;color:var(--ink);font:inherit;font-size:15px;padding:0 14px;min-height:38px;border-radius:7px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.btn{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+#ov .btn{background:#fff;color:#1d242c;border-color:#b8c3cc}
+.btn.pri,#ov .btn.pri{background:var(--acc);border-color:var(--acc);color:var(--accInk);font-weight:700}
+.btn.big{width:100%;min-height:54px;font-size:17px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn:focus-visible,.seg button:focus-visible,.sw:focus-visible,input:focus-visible,select:focus-visible,.steps button:focus-visible,.drop:focus-within{outline:3px solid var(--acc);outline-offset:2px}
+.hint{color:var(--mut);font-size:14px}
+aside{display:grid;gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.card h2,.card summary{font-size:17px;margin:0 0 10px;font-weight:700}
+.card summary{cursor:pointer;margin:0}details[open] summary{margin-bottom:10px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label{display:block;font-size:14px;color:var(--mut)}
+input[type=text],input[type=number],select{width:100%;font:inherit;font-size:16px;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);margin-top:3px}
+.sws{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px 6px}
+.sw{border:0;background:none;padding:0;cursor:pointer;color:var(--ink);font:inherit;font-size:12.5px;line-height:1.25;display:grid;justify-items:center;gap:4px;min-height:44px}
+.sw i{display:block;width:40px;height:40px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.18);background-size:cover}
+.sw.pc i{border-radius:10px;width:52px;height:28px;margin:6px 0}
+.sw[aria-pressed=true] i{box-shadow:0 0 0 3px var(--panel),0 0 0 5px var(--acc)}
+.sub{font-size:13px;color:var(--mut);margin:12px 0 6px}
+.myw{position:relative;display:grid}.myx{position:absolute;top:-6px;right:2px;width:24px;height:24px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--mut);cursor:pointer;font-size:14px;line-height:1}input[type=color]{width:56px;height:44px;padding:2px;border:1px solid var(--line);border-radius:8px;background:var(--panel);margin-top:3px}
+.pres{display:grid;gap:8px}.pbtn{display:flex;align-items:center;gap:10px;font:inherit;font-size:15px;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);cursor:pointer;text-align:left}.pbtn:hover{border-color:var(--ink)}.pbtn .bar8{display:flex;width:96px;height:22px;border-radius:5px;overflow:hidden;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}.pbtn .bar8 i{flex:1}
+.vtools{position:absolute;left:8px;right:8px;bottom:8px;z-index:3;display:flex;align-items:center;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px}
+.vtools::-webkit-scrollbar,.vrow::-webkit-scrollbar{display:none}
+.vbtn{flex:none;font:inherit;font-size:14px;font-weight:500;min-height:42px;padding:0 13px;border-radius:10px;border:1px solid rgba(0,0,0,.08);background:rgba(255,255,255,.94);color:#16273a;cursor:pointer;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.vbtn[aria-expanded=true]{background:#16273a;color:#fff}.vbtn:focus-visible,.sw2:focus-visible,.pill:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+#tDot{display:inline-block;width:18px;height:18px;border-radius:50%;vertical-align:-4px;margin-right:7px;box-shadow:0 0 0 2px #fff,inset 0 0 0 1px rgba(0,0,0,.25);background-size:cover}
+.vviews{display:contents}.phon .vviews{display:none}#v3.phon{background:#222 center/100% 100% no-repeat}#view3.phon{background:#1b1f24}
+.vsep{flex:none;width:1px;height:26px;background:rgba(22,39,58,.25)}
+.vpal{position:absolute;left:8px;right:8px;bottom:60px;z-index:3;background:rgba(255,255,255,.96);color:#1d2b3a;border-radius:16px;box-shadow:0 6px 18px rgba(0,0,0,.2);padding:6px 8px;display:grid;gap:4px}
+.vrow{display:flex;align-items:center;gap:6px;overflow-x:auto;scrollbar-width:none;min-width:0}
+.vtag{flex:none;font-size:12px;font-weight:700;color:var(--acc)}
+.pill{flex:none;display:flex;align-items:center;gap:6px;min-height:36px;padding:3px 10px 3px 5px;border-radius:999px;border:2px solid #dde3ea;background:#fff;color:#1d2b3a;font:inherit;font-size:12.5px;cursor:pointer;white-space:nowrap}
+.pill .dots{display:flex}.pill .dots i{display:block;width:18px;height:18px;border-radius:50%;box-shadow:0 0 0 2px #fff,inset 0 0 0 1px rgba(0,0,0,.18)}.pill .dots i+i{margin-left:-5px}
+.sw2{flex:none;width:38px;height:38px;display:grid;place-items:center;border:0;background:none;padding:0;border-radius:50%;cursor:pointer}
+.sw2 i{display:block;width:27px;height:27px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.22);background-size:cover}
+.sw2.pc i{border-radius:7px;width:30px;height:20px}.sw2[aria-pressed=true] i{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--acc)}
+.vpal .seg{flex:none;background:#fff;border-color:#dde3ea}.vpal .seg button{color:#1d2b3a;min-height:34px;font-size:13px}.vpal .seg button[aria-pressed=true]{background:#16273a;color:#fff}
+.vpal .vbtn{min-height:36px;box-shadow:none;border-color:#dde3ea}
+@media(max-width:980px){.wide{display:none!important}aside .go{order:-1}}
+#vsws{flex-wrap:wrap;overflow:visible;gap:2px}
+@media(max-width:600px){.vbtn{font-size:13px;padding:0 10px;min-height:40px}.vtools{gap:5px}.vpal{bottom:56px;padding:6px}.sw2{width:36px;height:36px}}
+.rowc{border:1px solid var(--line);border-radius:10px;padding:8px;margin-top:8px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 8px;position:relative}
+.rowc label{font-size:12.5px}.rowc input,.rowc select{margin-top:2px;padding:7px 6px;font-size:15px}.rowc .w2{grid-column:span 2}
+.rowc .chk{margin:0;align-self:end;font-size:14px}.rowc .x{position:absolute;top:2px;right:4px;border:0;background:none;color:var(--mut);font-size:18px;cursor:pointer;width:32px;height:32px}
+.rowc b{grid-column:1/-1;font-size:13px}
+.secw{margin:12px 0 4px;background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden}.secw canvas{display:block;width:100%;height:auto}
+.secw p{margin:0;padding:4px 10px 6px;font-size:12.5px;color:#68625b;background:#fff}
+.sl{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3.6em;align-items:center;gap:8px;margin-top:10px}.sl label{color:var(--ink);font-size:14px}.sl input{width:100%;accent-color:var(--acc);height:28px}.sl output{font-size:13px;color:var(--mut);text-align:right;font-variant-numeric:tabular-nums}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;min-height:32px}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:20px;padding:3px 4px;font-size:14px}
+.chip i{width:20px;height:20px;border-radius:50%;background-size:cover;box-shadow:inset 0 0 0 1px rgba(0,0,0,.2)}
+.chip button{border:0;background:none;color:var(--mut);font-size:16px;cursor:pointer;width:26px;height:26px;border-radius:50%}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:end}
+.row input{width:80px}
+.file{display:flex;gap:10px;align-items:center;flex-wrap:wrap;border:1px dashed var(--line);border-radius:10px;padding:8px;margin-bottom:8px}
+.file .th{width:64px;height:46px;object-fit:contain;background:var(--bg);border-radius:4px}
+.file div{flex:1;font-size:14px}.file input[type=file]{display:none}
+.file .btn{min-height:38px;font-size:14px;padding:0 12px}.file select{width:auto;font-size:14px;padding:6px;margin:0}
+.chk{display:flex;gap:8px;align-items:center;color:var(--ink);font-size:15px;margin-top:10px}.chk input{width:20px;height:20px;accent-color:var(--acc)}
+.note{font-size:14px;background:var(--bg);border-radius:8px;padding:8px 10px;margin:0 0 10px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+td i{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:6px;background-size:cover;box-shadow:inset 0 0 0 1px rgba(0,0,0,.2)}
+body.dragging .drop{border-color:var(--acc);border-style:solid;background:#fff3ea}
+body.dragging::after{content:'여기에 놓으면 도면으로 넣어요';position:fixed;inset:10px;z-index:50;display:grid;place-items:center;border:4px dashed var(--acc);border-radius:18px;background:rgba(242,93,0,.08);color:var(--acc);font-size:clamp(20px,3vw,30px);font-weight:700;pointer-events:none}
+#msg{min-height:22px;font-size:14px;color:var(--mut);margin-top:8px}
+@media(max-width:980px){.wrap{grid-template-columns:minmax(0,1fr)}.stage{position:static}}
+@media(max-width:600px){.sws{grid-template-columns:repeat(4,minmax(0,1fr))}#v3{aspect-ratio:auto;height:min(80vh,600px)}#ov{padding:14px 12px}.drop{padding:10px 6px}#ov p{font-size:14px;margin-bottom:12px}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>차양 3D 색상표 <small style="font-size:.5em;color:var(--mut);font-weight:500">WITHTECH</small></h1>
+  <ol class="steps" aria-label="진행 단계">
+    <li><button data-go="1"><b>1</b>3D 만들기</button></li>
+    <li><button data-go="2"><b>2</b>3D에서 색 입히기</button></li>
+    <li><button data-go="3"><b>3</b>색상표 PDF</button></li>
+  </ol>
+</header>
+<main class="wrap">
+  <section class="stage">
+    <div class="paper" id="view3">
+      <div id="v3">
+        <div id="v3msg" hidden></div>
+        <div class="vpal" id="vpal" hidden>
+          <div class="vrow"><span class="vtag">추천</span><div class="vrow" id="vpres"></div></div>
+          <div class="vrow" id="vsws" role="group" aria-label="지붕 색상"></div>
+          <div class="vrow"><div class="seg" role="group" aria-label="칠하기 방식"><button id="mCol" aria-pressed="true">열 단위</button><button id="mCell" aria-pressed="false">칸 단위</button></div><button class="vbtn" id="undo">되돌리기</button><button class="vbtn" id="vpx">닫기</button></div>
+        </div>
+        <div class="vtools" data-st="2" role="toolbar" aria-label="3D 보기">
+          <button class="vbtn" id="tColor" aria-expanded="false" aria-controls="vpal"><i id="tDot"></i>색상</button><span class="vsep"></span>
+          <button class="vbtn" id="tPhoto">현장 사진</button><input type="file" id="phFile" accept="image/*" hidden><span class="vsep"></span><span class="vviews"><button class="vbtn" data-view="iso">비스듬히</button><button class="vbtn" data-view="top">위에서</button><button class="vbtn" data-view="front">정면</button><button class="vbtn" data-view="side">옆에서</button></span>
+        </div>
+        <div id="ov" class="idle"><div>
+          <div class="spin" aria-hidden="true"></div>
+          <p class="kick">3D 만들기</p>
+          <h2 id="ovT">도면을 넣어주세요</h2>
+          <p id="ovP">평면도·정면도·단면도(측면도)를 1~3장 넣으면 치수를 읽어서 3D로 만들어 드려요. 한 장에 다 그려진 도면도 돼요. CAD 도면(DXF)이나 엑셀 치수표를 넣으면 숫자를 그대로 읽어서 가장 정확해요.</p>
+          <label class="drop big" id="dropMain"><span class="dz" id="dzIcon"></span><b>도면 파일 선택 (1~3장)</b><span>PDF·JPG·PNG · 엑셀(xlsx) · CAD(dxf) · 여러 장 한 번에 골라도 돼요</span><input type="file" accept="application/pdf,.pdf,image/*,.xlsx,.xls,.csv,.dxf,.dwg" multiple data-add="1"></label>
+          <div class="dwl" id="dwlOv"></div>
+          <div class="row" style="justify-content:center;margin-top:12px">
+            <button class="btn pri" id="ovGo" hidden>이 도면으로 3D 만들기</button>
+            <button class="btn pri" id="tyStand" hidden>스탠드형 (지붕이 앞으로 기울어짐)</button><button class="btn pri" id="tyArch" hidden>아치형 (가운데가 높은 지붕)</button><button class="btn pri" id="tyFlow" hidden>계단 일체형 (지붕 하나가 계단을 따라 꺾임)</button><button class="btn pri" id="tyStep" hidden>계단형 (여러 구간이 계단 따라 내려감)</button><button class="btn" id="tyFree" hidden>자유형 (직접 맞추기)</button>
+            <button class="btn" id="ovManual">치수 직접 입력</button>
+            <button class="btn" id="xlTpl" type="button">엑셀 양식 받기</button>
+          </div>
+        </div></div>
+      </div>
+    </div>
+        </div></div>
+      </div>
+    </div>
+        </div></div>
+      </div>
+    </div>
+    <div class="paper" id="p2d" hidden><canvas id="cv" width="2263" height="1600" aria-label="색상표 미리보기"></canvas></div>
+    <p class="hint" data-st="2">아래 '색상'에서 색을 고르고 지붕을 누르거나 끌면 칠해져요. 지붕 밖을 끌면 돌아가고, 두 손가락·휠로 확대합니다. '현장 사진'을 누르면 사진 위에 차양을 놓아 볼 수 있어요.</p>
+    <div class="bar" data-st="3"><button class="btn" data-go="2">← 3D로 돌아가 색 바꾸기</button><span class="hint">시트 위 패널을 눌러도 고칠 수 있어요.</span></div>
+  </section>
+  <aside>
+    <div class="card wide" data-st="2">
+      <h2>색상 선택</h2>
+      <div class="sws" id="sws"></div>
+      <p class="sub">PC (폴리카보네이트)</p>
+      <div class="sws" id="swsPc"></div>
+    </div>
+    <div class="card wide" data-st="2">
+      <h2>추천 배색</h2>
+      <div class="pres" id="pres"></div>
+    </div>
+    </div>
+    <div class="go" data-st="2"><button class="btn pri big" data-go="3">이 색상으로 선택 →</button></div>
+    <div class="card" id="phCard" data-st="2" hidden>
+      <h2>현장 사진에 맞추기</h2>
+      <p class="hint" style="margin:0 0 10px">사진 위에서 차양을 끌어 원하는 자리에 놓고, 아래 막대로 바닥에 붙어 보이게 맞춰 주세요.</p>
+      <div class="seg" role="group" aria-label="사진 위에서 끌기"><button id="phMove" aria-pressed="true">끌어서 옮기기</button><button id="phPaint" aria-pressed="false">눌러서 칠하기</button></div>
+      <div class="sl"><label for="phTilt">내려다보는 각도</label><input type="range" id="phTilt" min="0" max="60" step="0.5"><output id="oTilt"></output></div>
+      <div class="sl"><label for="phH">사진 찍은 높이</label><input type="range" id="phH" min="0.5" max="30" step="0.1"><output id="oH"></output></div>
+      <div class="sl"><label for="phRot">차양 방향</label><input type="range" id="phRot" min="0" max="360" step="1"><output id="oRot"></output></div>
+      <div class="sl"><label for="phS">크기 보정</label><input type="range" id="phS" min="40" max="250" step="1"><output id="oS"></output></div>
+      <div class="sl"><label for="phFov">화각 (넓게↔좁게)</label><input type="range" id="phFov" min="25" max="80" step="1"><output id="oFov"></output></div>
+      <div class="sl"><label for="phSun">해 방향</label><input type="range" id="phSun" min="0" max="360" step="1"><output id="oSun"></output></div>
+      <div class="row" style="margin-top:10px"><button class="btn" id="phChange">사진 바꾸기</button><button class="btn" id="phOff">사진 빼기</button></div>
+    </div>
+    <details class="card" id="dims" data-st="12">
+      <summary>치수·구조 (인식 결과 확인·수정)</summary>
+      <p class="note" id="recNote" hidden></p>
+      <label>구조 형식<select id="type"><option value="arch">아치형 (기둥 한 종류 + 아치 트러스)</option><option value="stand">스탠드형 (앞·뒤 기둥 + 길이 방향 트러스 + 곡선 큰 보)</option><option value="flow">계단 일체형 (지붕 하나가 계단을 따라 평평·경사로 이어짐)</option><option value="step">계단형 (여러 구간 + 앞 곡선 처마, 트러스 없음)</option><option value="free">자유형 (단면을 직접 맞추기)</option></select></label>
+      <div class="grid2" style="margin-top:10px">
+        <label data-ty="arch stand free step"><span data-ty="arch stand free">길이</span><span data-ty="step">폭</span> (mm, 지붕재가 늘어서는 방향)<input type="number" id="W" min="1000" step="100"></label>
+        <label><span data-ty="arch stand free">단면 폭 (mm, 단면도 지붕 끝~끝)</span><span data-ty="step">한 구간 길이 (mm, 뒤 끝~곡선 앞 끝)</span><span data-ty="flow">폭 (mm, 평면도 지붕 폭)</span><input type="number" id="H" min="1000" step="100"></label>
+        <label>지붕재 폭 (mm, 최대 1000)<input type="number" id="pw" min="100" max="1000" step="50"></label>
+        <label data-ty="arch stand free">지붕재 분할 (mm, 쉼표)<input type="text" id="split" inputmode="numeric"></label>
+        <label data-ty="arch">기둥 높이 H (mm)<input type="number" id="eave" min="1500" step="100"></label>
+        <label data-ty="arch">기둥 위~지붕 꼭대기 (mm)<input type="number" id="crown" min="200" step="10"></label>
+        <label data-ty="arch">지붕 곡률 R (mm)<input type="number" id="roofR" min="1000" step="0.5"></label>
+        <label data-ty="arch">지붕 끝~기둥 중심 (mm)<input type="number" id="colIn" min="0" step="10"></label>
+        <label data-ty="stand">앞쪽 지붕 높이 (mm)<input type="number" id="hF" min="1500" step="50"></label>
+        <label data-ty="stand">뒤쪽까지 올라가는 높이 (mm)<input type="number" id="rise" min="0" step="10"></label>
+        <label data-ty="stand">지붕 앞끝~앞 기둥 (mm)<input type="number" id="y1" min="0" step="10"></label>
+        <label data-ty="stand">지붕 앞끝~뒤 기둥 (mm)<input type="number" id="y2" min="0" step="10"></label>
+        <label data-ty="flow">지붕 높이 (맨 위 계단참에서, mm)<input type="number" id="flH" min="1500" step="50"></label>
+        <label data-ty="flow">계단 경사 각도 (°)<input type="number" id="flAng" min="5" max="60" step="1"></label>
+        <label data-ty="flow">기둥 줄<select id="flRows"><option value="1">한 줄 (한쪽에만, 반대쪽은 내밀기)</option><option value="2">두 줄 (양쪽)</option></select></label>
+        <label data-ty="flow">기둥 줄 위치 (지붕 옆 끝에서, mm)<input type="number" id="flPy" min="0" step="10"></label>
+        <label data-ty="step">구간 수<input type="number" id="stN" min="1" max="20" step="1"></label>
+        <label data-ty="step">구간 간격 (mm, 다음 구간 시작까지)<input type="number" id="stP" min="500" step="50"></label>
+        <label data-ty="step">구간마다 내려가는 높이 (mm)<input type="number" id="stD" min="0" step="50"></label>
+        <label data-ty="step">맨 위 구간 지붕 뒤 끝 높이 (mm, 바닥에서)<input type="number" id="stHc" min="1500" step="50"></label>
+        <label data-ty="step">지붕 기울기 (뒤 끝~곡선 시작 사이 내려감, mm)<input type="number" id="stFall" min="0" step="10"></label>
+        <label data-ty="step">앞 곡선 처마 반지름 (mm)<input type="number" id="stR" min="0" step="10"></label>
+        <label data-ty="step">뒤 끝~뒤 기둥 (mm, 맨 위 구간)<input type="number" id="stY1" min="0" step="10"></label>
+        <label data-ty="step">뒤 끝~앞 기둥 (mm)<input type="number" id="stY2" min="0" step="10"></label>
+      </div>
+      <label style="margin-top:10px" data-ty="arch stand"><span data-ty="arch">기둥 줄 위치</span><span data-ty="stand">앞 기둥 위치</span> (mm, 길이 방향 한쪽 끝부터, 쉼표)<input type="text" id="frames" inputmode="numeric"></label>
+      <label data-ty="flow" style="margin-top:10px">지붕 구간 (mm, 위쪽 끝부터 지붕을 따라 잰 길이, 경사 구간은 뒤에 '경사')<input type="text" id="fseg" placeholder="4400, 4000경사, 1500, 4600경사, 800"></label>
+      <label data-ty="flow" style="margin-top:10px">기둥 위치 (mm, 위쪽 끝부터 지붕을 따라 잰 거리, 쉼표, 비우면 자동)<input type="text" id="fpos" inputmode="numeric" placeholder="자동"></label>
+      <label data-ty="stand" style="margin-top:10px">뒤 기둥 위치 (mm, 쉼표)<input type="text" id="frames2" inputmode="numeric"></label>
+      <div data-ty="free">
+        <div class="grid2" style="margin-top:10px">
+          <label>지붕 앞 끝 높이 (mm)<input type="number" id="fhF" min="500" step="10"></label>
+          <label>지붕 뒤 끝 높이 (mm)<input type="number" id="fhB" min="500" step="10"></label>
+          <label>가장 높은 곳 위치 (앞 끝부터, 0=없음)<input type="number" id="fyp" min="0" step="10"></label>
+          <label>가장 높은 곳 높이 (mm)<input type="number" id="fhp" min="500" step="10"></label>
+        </div>
+        <label style="margin-top:10px">앞 곡선 처마 반지름 (mm, 0=없음)<input type="number" id="feave" min="0" step="10"></label>
+        <label style="margin-top:10px">지붕 모양<select id="fcurve"><option value="curve">부드러운 곡선</option><option value="line">곧은 경사(꺾임)</option></select></label>
+        <p class="sub" style="margin:14px 0 2px">기둥 줄 (단면에서 앞 끝부터 잰 위치, 최대 4줄)</p>
+        <div id="rowsT"></div>
+        <button class="btn" id="rowAdd" type="button" style="margin-top:6px">+ 기둥 줄 추가</button>
+        <p class="hint" style="margin:6px 0 0">바닥 높이를 비우면 계단 위(계단이 없으면 바닥)에 세워요. 길이 방향 위치를 비우면 3.5m 간격으로 자동 배치해요.</p>
+        <label class="chk"><input type="checkbox" id="fstairs"> 스탠드 계단</label>
+        <div class="grid2" style="margin-top:6px">
+          <label>계단 시작 (앞 끝부터)<input type="number" id="fs0" min="0" step="10"></label>
+          <label>단 수<input type="number" id="fsn" min="1" max="10" step="1"></label>
+          <label>단 너비 (mm)<input type="number" id="ftr" min="200" step="10"></label>
+          <label>단 높이 (mm)<input type="number" id="frs" min="50" step="10"></label>
+        </div>
+      </div>
+      <div class="secw"><canvas id="secPrev" width="640" height="460" aria-label="단면 미리보기"></canvas><p>단면 미리보기 — 도면 단면도와 나란히 놓고 비교해 보세요. 왼쪽이 지붕 앞 끝이에요.</p></div>
+      <label class="chk" data-ty="stand step flow"><input type="checkbox" id="stairs"> <span data-ty="flow">계단 (지붕을 따라 계단참·계단, 기둥이 그 위에 섬)</span><span data-ty="stand">스탠드 계단 (단 높이 300 · 너비 600, 기둥이 계단 위에 섬)</span><span data-ty="step">계단 (구간을 따라 내려가는 계단, 기둥이 계단 위에 섬)</span></label>
+      <label class="chk" data-ty="arch"><input type="checkbox" id="truss"> 아치 방향 트러스 (상현·하현 ㅁ80×80 + 사재 Ø63.5)</label>
+      <label class="chk" data-ty="arch stand"><input type="checkbox" id="trussL"> 길이 방향 트러스 (기둥 줄을 따라)</label>
+      <p class="hint" data-ty="arch stand free" style="margin:4px 0 0">트러스는 구조계산 기준대로 4m가 넘는 방향에만 자동으로 넣어요. 체크를 바꾸면 그대로 따라요.</p>
+      <div class="row" style="margin-top:12px"><button class="btn pri" id="manGo" data-st="1">이 치수로 3D 보기</button><button class="btn" id="xlOut2" type="button">치수 엑셀로 저장</button></div>
+    </details>
+    <div class="card" data-st="2">
+      <h2>도면 (최대 3장)</h2>
+      <div class="dwl" id="dwlAs"></div>
+      <div class="row"><label class="btn">도면 추가<input type="file" accept="application/pdf,.pdf,image/*,.xlsx,.xls,.csv,.dxf,.dwg" multiple data-add="1" hidden></label><button class="btn" id="reRec">도면 다시 인식</button></div>
+    </div>
+    <div class="card" data-st="3">
+      <h2>색상표 PDF 만들기</h2>
+      <label>현장명 (제목 옆에 표시, 선택)<input type="text" id="site" placeholder="예: ○○초등학교 스탠드 차양"></label>
+      <label class="chk"><input type="checkbox" id="pdfSite"> 현장 사진 합성 쪽 넣기 (사진을 넣었을 때)</label>
+      <label class="chk"><input type="checkbox" id="pdf3d"> 3D 각도별 사진 쪽 넣기</label>
+      <label class="chk"><input type="checkbox" id="pdfDraw"> 도면 쪽 넣기</label>
+      <div class="row" style="margin-top:14px"><button class="btn pri" id="pdf">PDF 저장</button><button class="btn" id="png">PNG 저장</button></div>
+      <div class="row" style="margin-top:8px"><button class="btn" id="xlOut" type="button">엑셀 저장</button><button class="btn" id="dxfOut" type="button">CAD 도면 (DXF)</button></div>
+      <p class="hint" style="margin:8px 0 0">엑셀에는 치수·색상 배치·색상별 수량이, CAD 도면에는 색 이름이 적힌 평면도와 단면도가 들어가요. DXF는 AutoCAD에서 바로 열리고 DWG로 저장할 수 있어요.</p>
+      <div id="msg" role="status"></div>
+    </div>
+    <div class="card" data-st="3">
+      <h2>색상별 수량</h2>
+      <table><thead><tr><th>색상</th><th class="n">칸</th><th class="n">면적(m²)</th></tr></thead><tbody id="qty"></tbody></table>
+    </div>
+  </aside>
+</main>
+<script>
+{
+const COLORS=[
+ {id:'w1',n:'목재무늬1',l:'목재무늬1',wood:['#5e300e','#3a1804','#8a4c1c']},
+ {id:'w2',n:'목재무늬2',l:'목재무늬2',wood:['#b0601c','#8a420c','#d08a40']},
+ {id:'w3',n:'목재무늬3',l:'목재무늬3',wood:['#e2ad6c','#c27c3a','#f3d2a0']},
+ {id:'w4',n:'목재무늬4',l:'목재무늬4',wood:['#2c0a03','#160300','#4c1a0a']},
+ {id:'ye',n:'노랑색',l:'노 랑 색',c:'#f7bd01'},
+ {id:'or',n:'주황색',l:'주 황 색',c:'#f25e00'},
+ {id:'rd',n:'빨강색',l:'빨 강 색',c:'#b20000'},
+ {id:'pu',n:'보라색',l:'보 라 색',c:'#8560ae'},
+ {id:'br',n:'갈색',l:'갈    색',c:'#ab6e4b'},
+ {id:'ch',n:'샴페인',l:'샴 페 인',c:'#c1bfaa'},
+ {id:'lg',n:'연두색',l:'연 두 색',c:'#0dbb14'},
+ {id:'tq',n:'청록색',l:'청 록 색',c:'#00a3a4'},
+ {id:'iv',n:'아이보리',l:'아이보리',c:'#d4d9b9'},
+ {id:'gr',n:'초록색',l:'초 록 색',c:'#007437'},
+ {id:'hb',n:'HD블루',l:'HD블루',c:'#003fa0'},
+ {id:'hs',n:'HD하늘',l:'HD하늘',c:'#0064b9'},
+ {id:'ls',n:'연하늘',l:'연 하 늘',c:'#009fe7'},
+ {id:'nv',n:'진청색',l:'진 청 색',c:'#001a5b'},
+ {id:'wh',n:'흰색',l:'흰    색',c:'#ffffff'},
+ {id:'sv',n:'은색',l:'은    색',c:'#c6c8c7'}];
+const PCS=[{id:'pb',n:'PC 갈색',l:'갈    색',c:'#b07048',t:'#4a2414'},{id:'pl',n:'PC 청색',l:'청    색',c:'#4c79c0',t:'#0a2a70'},{id:'pg',n:'PC 녹색',l:'녹    색',c:'#4e9e72',t:'#0b4a28'}];
+const ALL=[...COLORS,...PCS],BY=Object.fromEntries(ALL.map(c=>[c.id,c]));
+const BW=2263,BH=1600,KEY='withtech-shade-web-v1';
+const $=id=>document.getElementById(id),cv=$('cv'),ctx=cv.getContext('2d');
+
+// ---- 나뭇결 텍스처
+const TEX={};
+function tex(c){
+  if(TEX[c.id])return TEX[c.id];
+  const t=document.createElement('canvas');t.width=160;t.height=320;const g=t.getContext('2d');
+  let s=[...c.id].reduce((a,ch)=>a*31+ch.charCodeAt(0),7)%2147483647;const rnd=()=>(s=s*16807%2147483647)/2147483647;
+  g.fillStyle=c.wood[0];g.fillRect(0,0,160,320);
+  for(let i=0;i<70;i++){
+    const x0=rnd()*160,amp=2+rnd()*6,f=0.01+rnd()*0.02,ph=rnd()*6;
+    g.strokeStyle=rnd()<.6?c.wood[1]:c.wood[2];g.globalAlpha=.25+rnd()*.5;g.lineWidth=.6+rnd()*2.4;
+    g.beginPath();for(let y=0;y<=320;y+=8){const x=x0+Math.sin(y*f+ph)*amp;y?g.lineTo(x,y):g.moveTo(x,y)}g.stroke();
+  }
+  g.globalAlpha=1;TEX[c.id]=t;return t;
+}
+const fillOf=(g,id)=>{const c=BY[id];if(!c)return '#fff';return c.wood?g.createPattern(tex(c),'repeat'):c.c};
+const cssBg=c=>c.wood?`url(${tex(c).toDataURL()})`:c.c;
+
+// ---- 상태
+let S={W:8000,H:3000,pw:1000,split:'3000',site:'',mode:'col',sel:'br',grid:null,pattern:[{c:'br',n:3},{c:'or',n:3},{c:'ch',n:2}],type:'stand',fhF:3000,fhB:3700,fyp:2400,fhp:3750,fcurve:'curve',fstairs:true,fs0:790,fsn:4,ftr:600,frs:300,rows:[{y:1100,base:'',d:165.2,frames:'',truss:true},{y:2300,base:'',d:127,frames:'',truss:false}],eave:2600,crown:940,roofR:7073.5,colIn:500,frames:'',frames2:'',hF:3000,rise:750,y1:1100,y2:2300,truss:true,pdf3d:true,pdfDraw:true,ready:false,note:'',pdfSite:true};
+const DW=[];const PDFS={};const D3={s:true,r:true};let T=null;
+const LIB={};const lib=src=>LIB[src]||(LIB[src]=new Promise((res,rej)=>{const e=document.createElement('script');e.src=src;e.onload=res;e.onerror=()=>{delete LIB[src];rej(new Error('load'))};document.head.appendChild(e)}));
+
+S.pw=Math.min(1000,+S.pw||1000);
+S.custom=[];if(Array.isArray(S.grid))S.grid=S.grid.map(r=>r.map(id=>BY[id]?id:'br'));if(!BY[S.sel])S.sel='br';S.pattern=(S.pattern||[]).filter(p=>BY[p.c]);
+
+
+// 계단 일체형: 지붕 구간 글자 → [{L(mm), slope}]
+function flowSegs(){const a=String(S.fseg||'').split(/[,，\n]+/).map(t=>{const m=t.match(/(\d+(?:\.\d+)?)/);return m?{L:+m[1],slope:/경|사|s|\/|\\/i.test(t.replace(m[1],''))}:null}).filter(v=>v&&v.L>=100).slice(0,12);
+  return a.length?a:[{L:4400,slope:false},{L:4000,slope:true},{L:1500,slope:false},{L:4600,slope:true},{L:800,slope:false}]}
+function geo(){
+  if(S.type==='flow'){// 지붕재가 지붕 길이(펼친 길이)를 따라 늘어섬 — 구간 경계에서 지붕재가 나뉨
+    const sg=flowSegs(),pw=Math.min(1000,Math.max(100,+S.pw||1000)),cw=[],segOf=[];
+    sg.forEach((g,i)=>{const n=Math.max(1,Math.ceil(g.L/pw-1e-9));for(let k=0;k<n;k++){cw.push(g.L/n);segOf.push(i)}});
+    const W=sg.reduce((a,g)=>a+g.L,0),H=Math.max(500,+S.H||2850);
+    let sp=String(S.split).split(/[,\s]+/).map(Number).filter(v=>v>0).slice(0,20);if(!sp.length)sp=[H];const sum=sp.reduce((a,b)=>a+b,0);
+    return{W,H,cw,rh:sp.map(v=>v*H/sum),flow:1,segs:sg,segOf}}
+  if(S.type==='step'){// 계단형: 가로 = 구간(한 구간 = 한 칸 줄), 세로 = 폭 방향으로 늘어선 지붕재
+    const n=Math.max(1,Math.min(20,Math.round(+S.stN||5))),L=Math.max(1000,+S.H||3000),Wd=Math.max(500,+S.W||2500),pw=Math.min(1000,Math.max(100,+S.pw||1000));
+    const m=Math.max(1,Math.min(200,Math.ceil(Wd/pw-1e-9))),rh=Array(m).fill(pw);rh[m-1]=Wd-pw*(m-1);
+    return{W:n*L,H:Wd,cw:Array(n).fill(L),rh,step:1,n,L,Wd}}
+  const W=Math.max(1000,+S.W||1000),H=Math.max(1000,+S.H||1000),pw=Math.min(1000,Math.max(100,+S.pw||1000));
+  const n=Math.max(1,Math.min(200,Math.ceil(W/pw-1e-9)));const cw=Array(n).fill(pw);cw[n-1]=W-pw*(n-1);
+  let sp=String(S.split).split(/[,\s]+/).map(Number).filter(v=>v>0).slice(0,20);if(!sp.length)sp=[H];
+  const sum=sp.reduce((a,b)=>a+b,0),rh=sp.map(v=>v*H/sum);return{W,H,cw,rh};
+}
+function patColor(c){const P=S.pattern.length?S.pattern:[{c:S.sel,n:1}];const tot=P.reduce((a,p)=>a+p.n,0);let k=c%tot;for(const p of P){if(k<p.n)return p.c;k-=p.n}return P[0].c}
+function fitGrid(){
+  const {cw,rh}=geo(),old=S.grid||[];
+  S.grid=rh.map((_,r)=>cw.map((_,c)=>(old[r]&&old[r][c])||(old[r-1]&&old[r-1][c])||(r>0&&old.length?null:null)||patColor(c)));
+}
+function layout(){
+  const {W,H,cw,rh}=geo(),k=Math.min(1100/W,660/H),w=W*k,h=H*k,x=1170-w/2,y=285+(660-h)/2;
+  const xs=[x];cw.forEach(v=>xs.push(xs[xs.length-1]+v*k));const ys=[y];rh.forEach(v=>ys.push(ys[ys.length-1]+v*k));
+  return{W,H,x,y,w,h,xs,ys};
+}
+const used=()=>new Set(S.grid.flat());
+
+// ---- 그리기
+function rr(g,x,y,w,h,r){g.beginPath();g.roundRect?g.roundRect(x,y,w,h,r):g.rect(x,y,w,h)}
+function check(g,cx,cy,r){g.save();g.strokeStyle='#ff0000';g.lineCap='round';g.lineJoin='round';g.lineWidth=r*.26;g.beginPath();g.moveTo(cx-r*.62,cy+r*.02);g.lineTo(cx-r*.12,cy+r*.48);g.lineTo(cx+r*.78,cy-r*.78);g.stroke();g.restore()}
+function pal(){const cu=(S.custom||[]).slice(0,10);
+  if(!cu.length)return COLORS.map((c,i)=>({id:c.id,x:215+(i%10)*147.5,y:i<10?1205:1432,r:66,lab:c.l,fs:26,ly:100}));
+  return [...COLORS,...cu].map((c,i)=>({id:c.id,x:215+(i%10)*147.5,y:[1175,1325,1475][Math.floor(i/10)],r:50,lab:c.l||c.n,fs:22,ly:74}))}
+const light=h=>{const m=/^#?([0-9a-f]{6})$/i.exec(h||'');if(!m)return false;const n=parseInt(m[1],16);return(.299*(n>>16)+.587*(n>>8&255)+.114*(n&255))>215};
+const PCP=PCS.map((c,i)=>({id:c.id,x:1735,y:[1140,1278,1414][i],w:375,h:90,lab:c.l}));
+function drawSheet(g,k){
+  g.setTransform(k,0,0,k,0,0);g.fillStyle='#fff';g.fillRect(0,0,BW,BH);
+  const L=layout(),U=used();g.fillStyle='#111';g.textBaseline='alphabetic';
+  g.font='46px Michroma, sans-serif';g.textAlign='left';g.fillText('COLOR TABLE',165,138);
+  if(S.site){g.font='500 30px "Noto Sans KR", sans-serif';g.textAlign='right';g.fillText(S.site,2185,136)}
+  g.strokeStyle='#555';g.lineWidth=5;rr(g,112,157,2073,852,20);g.stroke();
+  // 지붕 패널
+  for(let r=0;r<L.ys.length-1;r++)for(let c=0;c<L.xs.length-1;c++){g.fillStyle=fillOf(g,S.grid[r][c]);g.fillRect(L.xs[c],L.ys[r],L.xs[c+1]-L.xs[c],L.ys[r+1]-L.ys[r])}
+  g.strokeStyle='#7d7d7d';g.lineWidth=2.2;g.beginPath();
+  L.xs.forEach(x=>{g.moveTo(x,L.y);g.lineTo(x,L.y+L.h)});L.ys.forEach(y=>{g.moveTo(L.x,y);g.lineTo(L.x+L.w,y)});g.stroke();
+  g.lineWidth=3.5;g.strokeRect(L.x,L.y,L.w,L.h);
+  // 치수선
+  g.strokeStyle='#e00000';g.fillStyle='#e00000';g.lineWidth=1.6;g.beginPath();
+  const dy=L.y-90,dx=L.x-105;g.moveTo(L.x,dy);g.lineTo(L.x+L.w,dy);g.moveTo(L.x,dy);g.lineTo(L.x,L.y-12);g.moveTo(L.x+L.w,dy);g.lineTo(L.x+L.w,L.y-12);
+  g.moveTo(dx,L.y);g.lineTo(dx,L.y+L.h);g.moveTo(dx,L.y);g.lineTo(L.x-12,L.y);g.moveTo(dx,L.y+L.h);g.lineTo(L.x-12,L.y+L.h);g.stroke();
+  [[L.x,dy],[L.x+L.w,dy],[dx,L.y],[dx,L.y+L.h]].forEach(([x,y])=>{g.beginPath();g.arc(x,y,3,0,7);g.fill()});
+  g.fillStyle='#111';g.font='700 22px "Noto Sans KR", sans-serif';g.textAlign='center';g.fillText(S.type==='step'?`${Math.round(geo().L)} × ${geo().n}구간`:String(Math.round(L.W)),L.x+L.w/2,dy-6);
+  g.save();g.translate(dx-8,L.y+L.h/2);g.rotate(-Math.PI/2);g.fillText(String(Math.round(L.H)),0,0);g.restore();
+  // 사용 가능 색상
+  g.textAlign='left';g.font='40px Michroma, sans-serif';g.fillText('AVAILABLE COLORS',155,1087);
+  g.strokeStyle='#555';g.lineWidth=5;rr(g,112,1107,1553,456,20);g.stroke();
+  pal().forEach(p=>{
+    g.save();g.shadowColor='rgba(0,0,0,.35)';g.shadowBlur=8;g.shadowOffsetX=3;g.shadowOffsetY=4;
+    g.beginPath();g.arc(p.x,p.y,p.r,0,7);g.fillStyle=fillOf(g,p.id);g.fill();g.restore();
+    if(p.id==='wh'||p.id==='sv'||light(BY[p.id]&&BY[p.id].c)){g.strokeStyle='#bbb';g.lineWidth=1.5;g.beginPath();g.arc(p.x,p.y,p.r,0,7);g.stroke()}
+    g.fillStyle='#111';g.font=p.fs+'px "Noto Sans KR", sans-serif';g.textAlign='center';g.fillText(p.lab.length>7?p.lab.slice(0,7)+'…':p.lab,p.x,p.y+p.ly);
+    if(U.has(p.id))check(g,p.x+8,p.y-4,p.r);
+  });
+  g.textAlign='left';g.font='36px Michroma, sans-serif';g.fillText('P  C',1722,1087);g.font='28px "Noto Sans KR", sans-serif';g.fillText('(폴리카보네이트)',1810,1085);
+  g.lineWidth=5;g.strokeStyle='#555';rr(g,1699,1107,486,456,20);g.stroke();
+  PCP.forEach((p,i)=>{
+    g.fillStyle=BY[p.id].c;rr(g,p.x,p.y,p.w,p.h,22);g.fill();
+    g.fillStyle=PCS[i].t;g.font='27px Michroma, sans-serif';g.textAlign='center';g.fillText('POLYCARBONATE',p.x+p.w/2,p.y+57);
+    g.fillStyle='#111';g.font='28px "Noto Sans KR", sans-serif';g.textAlign='left';g.fillText(p.lab,p.x+14,p.y+124);
+    if(U.has(p.id))check(g,p.x+p.w/2,p.y+p.h/2,48);
+  });
+}
+function drawPage2(g,k){
+  g.setTransform(k,0,0,k,0,0);g.fillStyle='#fff';g.fillRect(0,0,BW,BH);
+  g.fillStyle='#111';g.font='46px Michroma, sans-serif';g.textAlign='left';g.fillText('DRAWINGS',165,138);
+  if(S.site){g.font='500 30px "Noto Sans KR", sans-serif';g.textAlign='right';g.fillText(S.site,2185,136)}
+  const list=DW.slice(0,3),bw=(2073-(list.length-1)*33)/Math.max(1,list.length);
+  list.forEach((d,i)=>{
+    const x=112+i*(bw+33),y=157,h=1406;g.strokeStyle='#555';g.lineWidth=5;rr(g,x,y,bw,h,20);g.stroke();
+    g.fillStyle='#111';g.font='700 28px "Noto Sans KR", sans-serif';g.textAlign='left';g.fillText(d.name.length>30?d.name.slice(0,30)+'…':d.name,x+30,y+56);
+    const im=d.img,s=Math.min((bw-60)/im.width,(h-120)/im.height),w=im.width*s,hh=im.height*s;
+    g.drawImage(im,x+(bw-w)/2,y+90+(h-120-hh)/2,w,hh);
+  });
+}
+const SHAPE={arch:'아치',gable:'박공',mono:'편경사'};
+const spec=()=>{const g=geo(),pw=Math.min(1000,+S.pw||1000);return S.type==='flow'?`지붕 펼친 길이 ${Math.round(g.W)} × 폭 ${g.H} mm · 구간 ${g.segs.map(x=>x.L+(x.slope?'경사':'')).join('·')} · 계단 ${S.flAng}° · 지붕 높이 ${S.flH} mm · 지붕재 폭 ${pw} mm`:S.type==='step'?`구간 ${g.n}개 · 한 구간 ${g.L} × 폭 ${g.Wd} mm · 간격 ${S.stP} · 구간마다 ${S.stD} 내려감 · 지붕재 폭 ${pw} mm · 앞 곡선 R${S.stR} · 트러스 없음`:S.type==='free'?`길이 ${g.W} × 단면 폭 ${g.H} mm · 지붕재 폭 ${pw} mm · 지붕 높이 앞 ${S.fhF} / 꼭대기 ${S.fyp>0?S.fhp:'-'} / 뒤 ${S.fhB} mm · 기둥 ${(S.rows||[]).length}줄`:S.type==='stand'?`길이 ${g.W} × 단면 폭 ${g.H} mm · 지붕재 폭 ${pw} mm · 앞쪽 높이 ${S.hF} mm · 뒤로 +${S.rise} mm · 기둥 앞 ${S.y1} / 뒤 ${S.y2} mm`:`길이 ${g.W} × 아치 폭 ${g.H} mm · 지붕재 폭 ${pw} mm · 기둥 높이 ${S.eave} mm · 지붕 R ${S.roofR} · 기둥 위~꼭대기 ${S.crown} mm`};
+function pageHead(g,k,title){g.setTransform(k,0,0,k,0,0);g.fillStyle='#fff';g.fillRect(0,0,BW,BH);
+  g.fillStyle='#111';g.font='46px Michroma, sans-serif';g.textAlign='left';g.fillText(title,165,138);
+  g.font='500 28px "Noto Sans KR", sans-serif';g.textAlign='right';g.fillText([S.site,S.model].filter(Boolean).join(' · '),2185,136);
+  g.strokeStyle='#555';g.lineWidth=5;rr(g,112,157,2073,1406,20);g.stroke()}
+function cover(g,im,x,y,w,h){const s=Math.max(w/im.width,h/im.height),sw=w/s,sh=h/s;g.save();rr(g,x,y,w,h,10);g.clip();g.drawImage(im,(im.width-sw)/2,(im.height-sh)/2,sw,sh,x,y,w,h);g.restore()}
+function fit(g,im,x,y,w,h){const s=Math.min(w/im.width,h/im.height),dw=im.width*s,dh=im.height*s,dx=x+(w-dw)/2,dy=y+(h-dh)/2;g.drawImage(im,dx,dy,dw,dh);return[dx,dy]}
+function tag(g,t,x,y){g.font='700 24px "Noto Sans KR", sans-serif';const w=g.measureText(t).width+28;g.fillStyle='rgba(255,255,255,.9)';rr(g,x,y,w,40,8);g.fill();g.fillStyle='#16273a';g.textAlign='left';g.fillText(t,x+14,y+29)}
+function usedList(){const {cw,rh}=geo(),m={};S.grid.forEach((row,r)=>row.forEach((id,c)=>{m[id]=m[id]||{n:0,a:0};m[id].n++;m[id].a+=cw[c]*rh[r]/1e6}));return ALL.filter(c=>m[c.id]).map(c=>({c,...m[c.id]}))}
+function infoBlock(g,x,y,w){g.fillStyle='#111';g.textAlign='left';g.font='700 30px "Noto Sans KR", sans-serif';g.fillText(({stand:'스탠드형 차양',arch:'아치형 차양',step:'계단형 차양',flow:'계단 일체형 차양',free:'차양'}[S.type]||'차양')+(S.model?' '+S.model:''),x,y);
+  g.font='24px "Noto Sans KR", sans-serif';g.fillStyle='#333';g.fillText(spec(),x,y+44);
+  g.font='500 24px "Noto Sans KR", sans-serif';g.fillStyle='#111';g.fillText('사용 색상',x,y+100);let cx=x+130;
+  for(const u of usedList()){g.beginPath();g.arc(cx+18,y+92,18,0,7);g.fillStyle=fillOf(g,u.c.id);g.fill();g.strokeStyle='#bbb';g.lineWidth=1.5;g.stroke();
+    g.fillStyle='#111';g.font='24px "Noto Sans KR", sans-serif';const t=`${u.c.n} ${u.n}장`;g.fillText(t,cx+46,y+100);cx+=46+g.measureText(t).width+40;if(cx>x+w-200){cx=x+130;y+=50}}
+  g.fillStyle='#777';g.font='20px "Noto Sans KR", sans-serif';g.fillText('※ 3D 이미지는 이해를 돕기 위한 것으로 실제 색상·구조와 차이가 있을 수 있습니다.',x,y+150)}
+function drawPage3(g,k,v){pageHead(g,k,'3D VIEW');
+  cover(g,v.big,142,187,1378,1010);tag(g,'투시도',162,207);
+  [['top','위에서'],['front','정면'],['side','옆에서']].forEach(([key,lab],i)=>{if(!v[key])return;const y=187+i*350;cover(g,v[key],1545,y,610,310);tag(g,lab,1561,y+14)});
+  infoBlock(g,150,1260,1990)}
+function drawPageSite(g,k,im){pageHead(g,k,'SITE VIEW');const [tx,ty]=fit(g,im,142,187,2013,1080);tag(g,'현장 사진 합성',tx+18,ty+18);
+  g.fillStyle='#111';g.textAlign='left';g.font='700 30px "Noto Sans KR", sans-serif';g.fillText(({stand:'스탠드형 차양',arch:'아치형 차양',step:'계단형 차양',flow:'계단 일체형 차양',free:'차양'}[S.type]||'차양')+(S.model?' '+S.model:''),150,1330);
+  g.font='24px "Noto Sans KR", sans-serif';g.fillStyle='#333';g.fillText(spec(),150,1374);
+  g.fillStyle='#777';g.font='20px "Noto Sans KR", sans-serif';g.fillText('※ 현장 사진에 3D 모델을 합성한 참고 이미지입니다. 실제 설치 위치·크기·색상과 차이가 있을 수 있습니다.',150,1420)}
+const draw=()=>{drawSheet(ctx,1)};
+// ---- 화면 UI
+function swHTML(c){return `<button class="sw${c.wood||c.c?'':''}${PCS.includes(c)?' pc':''}" data-id="${c.id}" aria-pressed="${S.sel===c.id}" title="${c.n}"><i style="background:${cssBg(c)};background-size:cover"></i>${c.n.replace('PC ','')}</button>`}
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function renderSw(){$('sws').innerHTML=COLORS.map(swHTML).join('');$('swsPc').innerHTML=PCS.map(swHTML).join('');
+  const cu=[];
+  $('vsws').innerHTML=[...COLORS,...PCS,...cu].map(c=>`<button type="button" class="sw2${PCS.includes(c)?' pc':''}" data-id="${esc(c.id)}" aria-pressed="${S.sel===c.id}" title="${esc(c.n)}" aria-label="${esc(c.n)}"><i style="background:${cssBg(c)};background-size:cover"></i></button>`).join('');
+  const cs=BY[S.sel];if(cs){$('tDot').style.background=cssBg(cs);$('tDot').style.backgroundSize='cover'}}
+function addCustom(c){BY[c.id]=c}
+// 추천 배색: rep = 지붕재 장 단위로 반복(예: 블루 2장·하늘 2장 교차), 나머지는 30칸 색상표를 칸 수에 맞춰 늘리거나 줄여 칠함
+const PK={B:'br',O:'or',C:'ch',H:'hb',S:'ls',W:'wh',Y:'ye',G:'gr',L:'lg'};
+const PRESETS=[
+  {name:'블루·하늘·흰색',rows:['HHSSWW'],rep:1},
+  {name:'주황·노랑·연두',rows:['OOYYLL'],rep:1},
+  {name:'샴페인·갈색',rows:['B'.repeat(5)+'C'.repeat(20)+'B'.repeat(5)]},
+  {name:'노랑·초록·연두',rows:['G'.repeat(4)+'Y'.repeat(22)+'G'.repeat(4),'L'.repeat(30),'G'.repeat(4)+'Y'.repeat(22)+'G'.repeat(4)]},
+  {name:'샴페인·갈색·주황',rows:['BBCCCOOCCCBBCCOOCCBBCCCOOCCCBB']}];
+function presetAt(p,r,c,nr,nc){if(p.rep){const u=p.rows[0];return PK[u[c%u.length]]}const rows=p.rows,row=rows.length===1?rows[0]:rows[nr===1?0:Math.min(rows.length-1,Math.floor(r*rows.length/nr))],L=row.length;
+  const i=nc<=L?Math.min(L-1,Math.floor((c+.5)*L/nc)):Math.min(L-1,Math.max(0,c-Math.floor((nc-L)/2)));return PK[row[i]]}
+function renderPresets(){const nc=geo().cw.length;
+  $('vpres').innerHTML=PRESETS.map((p,i)=>{const cnt={};p.rows.join('').split('').forEach(k=>cnt[k]=(cnt[k]||0)+1);const main=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]).slice(0,3);
+    return `<button type="button" class="pill" data-pre="${i}"><span class="dots" aria-hidden="true">${main.map(k=>`<i style="background:${BY[PK[k]].c}"></i>`).join('')}</span>${p.name}</button>`}).join('');$('pres').innerHTML=PRESETS.map((p,i)=>`<button type="button" class="pbtn" data-pre="${i}"><span class="bar8" aria-hidden="true">${Array.from({length:Math.min(nc,30)},(_,c)=>`<i style="background:${BY[presetAt(p,0,c,1,Math.min(nc,30))].c}"></i>`).join('')}</span>${p.name}</button>`).join('')}
+function renderChips(){}
+function renderQty(){
+  const {cw,rh}=geo(),m={};
+  S.grid.forEach((row,r)=>row.forEach((id,c)=>{m[id]=m[id]||{n:0,a:0};m[id].n++;m[id].a+=cw[c]*rh[r]/1e6}));
+  const ks=[...ALL,...(S.custom||[])].map(c=>c.id).filter(id=>m[id]);let tn=0,ta=0;
+  $('qty').innerHTML=ks.map(id=>{tn+=m[id].n;ta+=m[id].a;return`<tr><td><i style="background:${cssBg(BY[id])}"></i>${BY[id].n}</td><td class="n">${m[id].n}</td><td class="n">${m[id].a.toFixed(1)}</td></tr>`}).join('')+`<tr><th>합계</th><th class="n">${tn}</th><th class="n">${ta.toFixed(1)}</th></tr>`;
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function saveImg(){}
+function recolor(){if(T&&T.roof&&!D3.s){buildRoof();D3.r=false}else D3.r=true}
+// 트러스: 4m 넘는 방향에만 (아치 방향 = 단면 폭, 길이 방향 = 길이). 직접 체크를 바꾸면 그 뒤로는 자동으로 안 바꿈
+function autoTruss(){if(S.trussManual)return;const W=+S.W||0,H=+S.H||0;
+  if(S.type==='arch'){S.truss=H>4000;S.trussL=W>4000}else if(S.type==='stand')S.trussL=W>4000;
+  else if(S.type==='free'&&S.rows&&S.rows.length){const want=W>4000;if(!!S.rows[0].truss!==want){S.rows[0].truss=want;renderRows()}}
+  const a=$('truss'),b=$('trussL');if(a)a.checked=!!S.truss;if(b)b.checked=!!S.trussL}
+function all(){autoTruss();fitGrid();renderPresets();draw();drawSec();renderQty();save();D3.s=D3.r=true;if(T&&T.loop)sync3D()}
+const msg=t=>{$('msg').textContent=t};
+
+// ---- 단계
+let ST=1;
+function stage(n){
+  if(n>1&&!S.ready)n=1;ST=n;
+  document.querySelectorAll('[data-st]').forEach(e=>e.hidden=!e.dataset.st.includes(String(n)));
+  document.querySelectorAll('.steps [data-go]').forEach(b=>{const g=+b.dataset.go;b.toggleAttribute('aria-current',g===n);if(g===n)b.setAttribute('aria-current','step');b.disabled=g>1&&!S.ready});
+  $('view3').hidden=n===3;$('p2d').hidden=n!==3;$('ov').hidden=n!==1;
+  $('phCard').hidden=!(n===2&&PH.on);
+  if(n===1&&!READING)ovState();
+  if(n===3){draw();renderQty();if(T)T.loop=false}
+  if(n===2){start3D();if(!stage.pal){stage.pal=1;palOpen(true)}}else palOpen(false);
+  if(n!==1&&innerWidth<980)document.querySelector('.stage').scrollIntoView({block:'start'});
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b&&!b.disabled)stage(+b.dataset.go)});
+
+// ---- 도면 파일
+const ICON='<svg width="44" height="34" viewBox="0 0 44 34" aria-hidden="true"><rect x="2" y="2" width="40" height="30" rx="3" fill="none" stroke="#7d8b97" stroke-width="2"/><path d="M8 24h28M8 24V10M8 10l8-5 8 5 8-5 4 3" fill="none" stroke="#7d8b97" stroke-width="2"/></svg>';
+function renderFiles(){
+  const html=DW.map((d,i)=>`<div class="dwi"><img src="${d.src}" alt=""><span title="${esc(d.name)}">${esc(d.name)}</span>${d.ocr?'<em>그림·숫자 인식</em>':d.text?'':'<em>그림</em>'}<button type="button" data-rmd="${i}" aria-label="${esc(d.name)} 빼기">×</button></div>`).join('');
+  $('dwlOv').innerHTML=html;$('dwlAs').innerHTML=html||'<span class="hint">넣은 도면이 없어요.</span>';$('dzIcon').innerHTML=ICON;
+  document.querySelectorAll('input[data-add]').forEach(i=>i.disabled=DW.length>=3)}
+const PDFJS='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+async function readFile(f){
+  if(f.type==='application/pdf'||/\.pdf$/i.test(f.name)){
+    await lib(PDFJS+'pdf.min.js');await lib(PDFJS+'pdf.worker.min.js');
+    const P=window.pdfjsLib||window['pdfjs-dist/build/pdf'];const doc=await P.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise;
+    let text='',vtext='';for(let p=1;p<=Math.min(doc.numPages,5);p++){try{const tc=await (await doc.getPage(p)).getTextContent();const it=tc.items.filter(i=>i.str&&i.str.trim());text+=' \n '+it.map(i=>i.str).join(' ');const isV=i=>i.transform&&Math.abs(i.transform[1])>Math.abs(i.transform[0]),rot=it.filter(isV).length>it.length/2;vtext+=' '+it.filter(i=>i.transform&&isV(i)!==rot).map(i=>i.str).join(' ')}catch(e){}}
+    const pg=await doc.getPage(1),v0=pg.getViewport({scale:1}),v=pg.getViewport({scale:Math.min(5,(text.trim()?2600:4200)/Math.max(v0.width,v0.height))});
+    const c=document.createElement('canvas');c.width=Math.round(v.width);c.height=Math.round(v.height);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);
+    await pg.render({canvasContext:g,viewport:v}).promise;return{name:f.name,src:c.toDataURL('image/jpeg',.9),text:text.trim()?text.slice(0,20000):'',vtext:vtext.slice(0,5000)}}
+  if(!f.type.startsWith('image/'))throw new Error('type');
+  const src=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(f)});return{name:f.name,src,text:'',vtext:''}}
+async function addFiles(files){
+  const cad=[...files].filter(CX.isCad);if(cad.length){for(const f of cad)await CX.importFile(f);files=[...files].filter(f=>!CX.isCad(f));if(!files.length)return}
+  const list=[...files].slice(0,3-DW.length);if(!list.length){ovMsg('도면은 3장까지 넣을 수 있어요.');return}
+  if(ST!==1)stage(1);$('ov').classList.remove('idle');$('ovT').textContent='도면 읽는 중…';ovMsg('파일을 열고 있어요.');
+  for(const f of list){try{const d=await readFile(f);d.img=await new Promise(res=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>res(null);im.src=d.src});if(d.img)DW.push(d)}catch(e){ovMsg(f.name+'을(를) 열지 못했어요. PDF나 이미지 파일인지 확인해 주세요.')}}
+  renderFiles();recognize();
+}
+document.querySelectorAll('input[data-add]').forEach(inp=>inp.addEventListener('change',()=>{const fs=[...inp.files];inp.value='';if(fs.length)addFiles(fs)}));
+document.addEventListener('click',e=>{const b=e.target.closest('[data-rmd]');if(!b)return;e.preventDefault();DW.splice(+b.dataset.rmd,1);renderFiles();if(!DW.length){S.ready=false;stage(1)}else if(ST===1)ovState()});
+// ---- 도면 인식 (무료: CAD PDF 안의 글자에서 치수를 읽어 구조 형식에 맞게 채움)
+let READING=null;
+function ovMsg(t){$('ovP').textContent=t}
+function ovState(){
+  $('ov').classList.add('idle');
+  $('ovT').textContent=DW.length?`도면 ${DW.length}장 — 더 넣거나 3D를 만들어 보세요`:'도면을 넣어주세요';
+  $('ovP').textContent=DW.length?'평면도·정면도·단면도가 다 있어야 치수가 정확해요. 3장까지 넣을 수 있어요.':'평면도·정면도·단면도(측면도)를 1~3장 넣으면 치수를 읽어서 3D로 만들어 드려요. 한 장에 다 그려진 도면도 돼요. CAD 도면(DXF)이나 엑셀 치수표를 넣으면 숫자를 그대로 읽어서 가장 정확해요.';
+  $('ovGo').hidden=!DW.length;$('dropMain').hidden=DW.length>=3;$('tyStand').hidden=$('tyArch').hidden=$('tyFree').hidden=$('tyStep').hidden=$('tyFlow').hidden=true;const pk=$('ovPick');if(pk)pk.remove();
+}
+// ---- 그림 도면 숫자 읽기 (무료 OCR: Tesseract) — 진한 글자 / 색 글자 / 세로 글자를 따로 읽어 합침
+const TESS='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';let OCRW=null;
+// 흰 여백을 잘라내고 도면 부분만 크게 키워서 읽음 (그림을 PDF로 감싼 파일은 여백이 넓음)
+function trimBox(im){const S=600,k=Math.min(1,S/Math.max(im.width,im.height)),w=Math.max(1,Math.round(im.width*k)),h=Math.max(1,Math.round(im.height*k)),c=document.createElement('canvas');c.width=w;c.height=h;
+  const g=c.getContext('2d',{willReadFrequently:true});g.fillStyle='#fff';g.fillRect(0,0,w,h);g.drawImage(im,0,0,w,h);const a=g.getImageData(0,0,w,h).data;let x0=w,y0=h,x1=-1,y1=-1;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4;if(Math.min(a[i],a[i+1],a[i+2])<235){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}}
+  if(x1<0)return[0,0,im.width,im.height];const p=4;x0=Math.max(0,x0-p);y0=Math.max(0,y0-p);x1=Math.min(w-1,x1+p);y1=Math.min(h-1,y1+p);return[x0/k,y0/k,(x1-x0+1)/k,(y1-y0+1)/k]}
+function ocrCanvas(im,mode,th,rot){
+  const [sx,sy,sw,sh]=im._box||(im._box=trimBox(im)),k=Math.min(4,4400/Math.max(sw,sh)),w=Math.round(sw*k),h=Math.round(sh*k),c=document.createElement('canvas');c.width=w;c.height=h;
+  const g=c.getContext('2d',{willReadFrequently:true});g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.fillStyle='#fff';g.fillRect(0,0,w,h);g.drawImage(im,sx,sy,sw,sh,0,0,w,h);
+  const id=g.getImageData(0,0,w,h),a=id.data;
+  for(let i=0;i<a.length;i+=4){const r=a[i],gg=a[i+1],b=a[i+2],mx=Math.max(r,gg,b),mn=Math.min(r,gg,b),lum=r*.299+gg*.587+b*.114;
+    const ink=mode==='dark'?(mx-mn<120&&lum<150):(255-mn>th);const v=ink?0:255;a[i]=a[i+1]=a[i+2]=v;a[i+3]=255}
+  g.putImageData(id,0,0);if(!rot)return c;
+  const r2=document.createElement('canvas');r2.width=h;r2.height=w;const g2=r2.getContext('2d');g2.translate(h,0);g2.rotate(Math.PI/2);g2.drawImage(c,0,0);return r2}
+const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),ms))]);
+async function ocrReset(){const w=OCRW;OCRW=null;if(w)try{await w.terminate()}catch(e){}}
+async function ocrDrawing(d,step){
+  await withTimeout(lib(TESS),30000);if(!window.Tesseract)throw new Error('tess');
+  // 여러 판을 동시에 읽어서 빨리 끝냄 (컴퓨터 성능에 맞춰 일꾼 1~3개)
+  if(!OCRW){const n=Math.max(1,Math.min(3,(navigator.hardwareConcurrency||2)-1)),sch=Tesseract.createScheduler();
+    const mk=async()=>{const w=await Tesseract.createWorker('eng',1);await w.setParameters({tessedit_char_whitelist:'0123456789R=,.',tessedit_pageseg_mode:'11'});sch.addWorker(w)};
+    try{await withTimeout(Promise.all(Array.from({length:n},mk)),60000)}catch(e){try{await sch.terminate()}catch(_){}throw e}OCRW=sch}
+  const passes=[['dark',0,0],['ink',110,0],['ink',130,0],['ink',150,0],['dark',0,1]];let done=0;step(0.02);
+  // 일꾼 수만큼만 그림을 만들어 동시에 읽음 (휴대폰 메모리 아끼기)
+  const res=Array(passes.length).fill(''),nw=OCRW.getNumWorkers?OCRW.getNumWorkers():1;let next=0;
+  const run=async()=>{while(next<passes.length){const i=next++;const c=ocrCanvas(d.img,...passes[i]);const o=await OCRW.addJob('recognize',c);c.width=c.height=0;res[i]=(o&&o.data&&o.data.text)||'';done++;step(done/passes.length)}};
+  await withTimeout(Promise.all(Array.from({length:nw},run)),180000).catch(async e=>{await ocrReset();throw e});
+  // 가로 글자는 여러 번 다르게 읽어 합침: 큰 치수(1500 이상)는 '진한 글자' 판에서 읽혔거나 두 판 이상에서 읽힌 것만 믿음
+  const toks=t=>(t.match(/R\s*=\s*[\d,]+(?:\.\d+)?|\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?/g)||[]);
+  const per=res.slice(0,4).map(t=>{const c={};toks(t).forEach(x=>c[x]=(c[x]||0)+1);return c}),order=[];res.slice(0,4).forEach(t=>toks(t).forEach(x=>{if(!order.includes(x))order.push(x)}));
+  const hz=order.flatMap(x=>{const n=+x.replace(/[^\d.]/g,''),sup=per.filter(c=>c[x]).length,dk=per[0][x]||0;
+    if(!(n<1500||dk||sup>=2||/^R/.test(x)))return[];return Array(dk||Math.max(...per.map(c=>c[x]||0))).fill(x)}).join(' ');
+  const vt=toks(res[4]).join(' ');d.text=hz+' '+vt;d.vtext=vt;d.ocr=true}
+function parseDwg(){
+  const all=DW.map(d=>d.text).join(' \n ');if(!all.trim())return null;
+  const clean=t=>t.replace(/L\s*[\d,]+\s*X\s*H\s*[\d,]+/gi,' ').replace(/(STS|AL)\s*-?\s*\d+(\s*-\s*T\d)?/gi,' ').replace(/THK\s*[\d.]+/gi,' ').replace(/[ㅁ□￠Øø∅φ]\s*[\d.]+(\s*[*x×]\s*[\d.]+)*/g,' ').replace(/\d+(\.\d+)?\s*[*x×]\s*\d+(\.\d+)?/g,' ').replace(/\d{7,}/g,' ').replace(/R\s*=\s*[\d,]+(\.\d+)?/gi,' ');
+  const numsOf=t=>[...clean(t).matchAll(/(^|[^\w.,])(\d{1,3}(?:,\d{3})+|\d+)(\.\d+)?(?![\w.,\d])/g)].map(m=>+(m[2].replace(/,/g,'')+(m[3]||''))).filter(v=>Number.isInteger(v)&&v!==304&&v!==6063&&v!==6061);
+  const N=numsOf(all),V=numsOf(DW.map(d=>d.vtext||'').join(' '));
+  const Rs=[...all.matchAll(/R\s*=\s*([\d,]+(?:\.\d+)?)/gi)].map(m=>+m[1].replace(/,/g,'')).filter(v=>v>500).sort((a,b)=>b-a);
+  const cnt={};N.forEach(v=>cnt[v]=(cnt[v]||0)+1);
+  const big=[...new Set(N.filter(v=>v>=1500&&v<=40000&&v%50===0))].sort((a,b)=>b-a);
+  if(!big.length)return null;
+  const r={raw:(all.match(/WT\s*-?\s*\d{3}[A-Z]?/i)||[''])[0]};
+  // 합이 맞는 치수 묶음 찾기 (예: 1100+1200+700=3000, 3500+3500 ≤ 8000)
+  const vals=[...new Set(N.filter(v=>v>=100&&v%50===0))]; // 도면 치수는 대부분 50 단위 — 잘못 읽은 숫자로 합이 맞는 일을 막음
+  const splitOf=d=>{const c=vals.filter(v=>v<d);for(let i=0;i<c.length;i++)for(let j=0;j<c.length;j++){if(j===i)continue;if(c[i]+c[j]===d&&i<j)return[c[i],c[j]];for(let k=0;k<c.length;k++)if(k!==i&&k!==j&&i<j&&j<k&&c[i]+c[j]+c[k]===d)return[c[i],c[j],c[k]]}return null};
+  const hasTriple=big.some(d=>(splitOf(d)||[]).length===3),realR=/R\s*=\s*[\d,]{4,}/.test(all),kor=/[가-힣]/.test(all);
+  const vPair=V.some(v=>v>=2000&&v<=6000)&&V.some(v=>v>=200&&v<1500);
+  r.type=/스탠드/.test(all)||/기둥\s*2|C2\b/.test(all)||(!realR&&!kor&&(hasTriple||vPair))?'stand':'arch';
+  // 계단 일체형: 전체 길이 = 지붕을 따라 잰 구간 길이들의 합 (예: 4400+4000+1500+4600+800=15300)
+  // SafetyF-WT004는 모든 차양 도면에 붙는 품목 번호라 모양 판단에 쓰지 않음
+  const stairEv=DW.some(d=>d.stairs)||/계단/.test(all+' '+DW.map(d=>d.name).join(' '));
+  if(!realR&&stairEv&&(cnt[big[0]]||0)<3){
+    const Ltot=big[0],items=DW.flatMap(d=>d.items||[]),cand=[...new Set(N.filter(v=>v>=300&&v<Ltot&&v%50===0))].slice(0,14);let best=null;
+    const rec=(i,sum,pick)=>{if(sum===Ltot&&pick.length>=3&&(!best||pick.length>best.length))best=pick.slice();if(i>=cand.length||sum>=Ltot)return;rec(i+1,sum+cand[i],[...pick,cand[i]]);rec(i+1,sum,pick)};rec(0,0,[]);
+    if(best){
+      // 도면에 적힌 순서(왼쪽 → 오른쪽)로 놓음
+      const pos=v=>{const it=items.find(t=>+t.s===v);return it?it.x:null};if(best.every(v=>pos(v)!=null))best.sort((a,b)=>pos(a)-pos(b));else{const order=N.filter(v=>best.includes(v));best=[...new Set(order)]}
+      const rest=N.filter(v=>v!==Ltot&&!best.includes(v)),vr=V.filter(v=>v>=2000&&v<=6000&&!best.includes(v));
+      r.type='flow';r.segs=best.map((L,i)=>({L,slope:i%2===1}));r.len=Ltot;
+      r.width=(rest.filter(v=>v>=1000&&v<=6000&&!vr.includes(v))[0])||(rest.filter(v=>v>=1000&&v<=6000)[1])||null;
+      r.hgt=vr[0]||(rest.filter(v=>v>=2000&&v<=6000&&v!==r.width)[0])||null;r.span=r.width||Ltot;
+      return r}
+  }
+  // 계단형: 가장 큰 치수 자체가 3번 넘게 되풀이됨(전체 길이 치수가 따로 없음) — 같은 길이의 구간 여러 개
+  if(!realR&&!/스탠드/.test(all)&&(cnt[big[0]]>=3&&(stairEv||/구간/.test(all))||cnt[big[0]]>=4)){
+    const L=big[0],c=cnt[L]||1,views=/평\s*면\s*도/.test(all)&&/입\s*면\s*도|정\s*면\s*도/.test(all);
+    r.type='step';r.secL=L;r.n=Math.max(1,Math.min(20,views&&c%2===0&&c>=4?c/2:c));
+    const ws=big.filter(v=>v!==L&&v<=6000);r.width=ws.length?ws[0]:null;
+    const lh=all.match(/L\s*([\d,]+)\s*X\s*H\s*([\d,]+)/i),hh=lh?+lh[2].replace(/,/g,''):0;r.drop=hh>=200&&hh<=2500?hh:null;r.len=L;r.span=r.width;
+    return r}
+  if(r.type==='arch'&&!realR){
+    const len=big[0],sc=big.filter(v=>v<len&&v<=6000).filter(d=>{const sp=splitOf(d);return sp&&sp.length===2}),span=sc.find(d=>!splitOf(d).some(p=>sc.includes(p)))||sc[0],vh=V.filter(v=>v>=1500&&v<=6000),vr=V.filter(v=>v>=200&&v<1500);
+    if(span&&vh.length&&vr.length){const parts=splitOf(span).sort((a,b)=>a-b);
+      r.type='mono';r.len=len;r.span=span;r.rowY=parts[0];
+      // 기둥 높이 + 올라가는 높이 = 뒤쪽 높이 (예: 2400+700=3100) 로 짝을 찾음
+      let hp=null;for(const h of vh)for(const q of vr)if(!hp&&N.includes(h+q)&&!parts.includes(q))hp=[h,q];r.hF=hp?hp[0]:(vh.find(v=>!parts.includes(v))||vh[0]);r.rise=hp?hp[1]:(vr.find(v=>!parts.includes(v))||vr[0]);
+      const cH=v=>(cnt[v]||0)-V.filter(x=>x===v).length,rep=big.filter(v=>v<len&&v!==span&&cH(v)>=2&&v*cH(v)<=len).sort((a,b)=>b*cH(b)-a*cH(a))[0];
+      if(rep){const n=cH(rep),off=(len-rep*n)/2;r.frames=Array.from({length:n+1},(_,i)=>off+rep*i)}
+      return r}
+  }
+  if(r.type==='stand'){
+    r.len=big[0];
+    // 단면 폭 = 세 치수의 합이 되는 값(예: 1100+1200+700=3000), 기둥 간격 = 가로 치수 중 두 번 이상 나온 값(세로 치수는 빼고 셈)
+    const cV={};V.forEach(v=>cV[v]=(cV[v]||0)+1);const cH=v=>(cnt[v]||0)-(cV[v]||0);
+    for(const d of big.filter(v=>v<r.len)){const sp=splitOf(d);if(sp&&sp.length===3){r.span=d;r.parts=sp;break}}
+    const rep=big.filter(v=>v<r.len&&v!==r.span&&cH(v)>=2&&v*cH(v)<=r.len).sort((a,b)=>b*cH(b)-a*cH(a))[0];
+    if(rep){const n=cH(rep),off=(r.len-rep*n)/2;r.frames=Array.from({length:n+1},(_,i)=>off+rep*i)}
+    if(!r.span){const ds=big.filter(v=>v<r.len&&v!==rep);if(ds.length)r.span=ds[0]}
+    const vh=V.filter(v=>v>=2000&&v<=6000),hs=N.filter(v=>v>=2000&&v<=6000&&v!==rep&&(v!==r.span||cnt[v]>=2));r.hF=vh.length?vh[0]:r.span&&cnt[r.span]>=2?r.span:hs.length?hs[0]:null;
+    const p50=a=>a.sort((x,y)=>(x%50?1:0)-(y%50?1:0)),vr=p50(V.filter(v=>v>=200&&v<1500&&!(r.parts||[]).includes(v))),rs=N.filter(v=>v>=200&&v<1500&&!(r.parts||[]).includes(v));r.rise=vr.length?vr[0]:rs.length?rs[0]:null;
+  }else{
+    r.span=null;r.len=null;
+    const two=big.filter(v=>cnt[v]>=1);
+    if(two.length>=2){r.len=two[0];r.span=two[1]}else r.span=two[0];
+    const vc=V.filter(v=>v>=300&&v<1500),cr=N.filter(v=>v>=300&&v<1500),ve=V.filter(v=>v>=1500&&v<=6000&&v!==r.span&&v!==r.len);r.eave=ve.length?ve[0]:null;r.crown=vc.length?vc[0]:cr.length?cr[0]:null;r.roofR=Rs.length?Rs[0]:null;
+  }
+  return r;
+}
+async function recognize(){
+  if(!DW.length){ovState();return}
+  $('ov').classList.remove('idle');$('ovT').textContent='도면 인식 중…';ovMsg('도면 안의 치수 글자를 읽고 있어요.');
+  await new Promise(r=>setTimeout(r,300));
+  const pics=DW.filter(d=>!d.text&&!d.ocrFail),inClaude=!!window.claude;
+  if(inClaude)pics.forEach(d=>d.ocrFail=1);
+  for(let i=0;i<pics.length&&!inClaude;i++){const d=pics[i];
+    ovMsg(`그림 도면${pics.length>1?' '+(i+1)+'/'+pics.length:''}에서 숫자를 읽는 중이에요. 처음 한 번은 인식 프로그램을 내려받느라 조금 더 걸려요.`);
+    try{await ocrDrawing(d,p=>{$('ovT').textContent=`그림 속 숫자 읽는 중… ${Math.round(p*100)}%`})}catch(e){d.ocrFail=1}}
+  renderFiles();
+
+  const r=parseDwg();
+  if(!r||(!r.span&&!r.len)){
+    // 숫자를 못 읽으면 형식만 골라 받고, 그 형식의 기본 치수로 3D를 먼저 보여 줌
+    const why=DW.some(d=>d.ocrFail&&!d.text)?(window.claude?'Claude 화면 안에서는 그림 속 숫자 인식이 동작하지 않아요(회사 홈페이지·PC에서 열면 동작해요).':'그림 속 숫자 인식 프로그램을 불러오지 못했어요(인터넷 연결 확인).'):'도면에서 치수를 알아보지 못했어요.';
+    ovState();$('ovT').textContent='어떤 형식의 차양인가요?';ovMsg(why+' 형식을 고르면 기본 치수로 3D를 먼저 보여 드리고, 치수는 그 다음에 고칠 수 있어요.');
+    $('ovGo').hidden=true;$('tyStand').hidden=$('tyArch').hidden=$('tyFree').hidden=$('tyStep').hidden=$('tyFlow').hidden=false;FAILWHY=why;return}
+  applyRec(r);
+}
+const DEF={free:{W:8000,H:3000,split:'3000',fhF:3000,fhB:3700,fyp:2400,fhp:3750,fcurve:'curve',fstairs:true,fs0:790,fsn:4,ftr:600,frs:300,rows:[{y:1100,base:'',d:165.2,frames:'',truss:true},{y:2300,base:'',d:127,frames:'',truss:false}]},stand:{W:8000,H:3000,split:'3000',hF:3000,rise:750,y1:1100,y2:2300,frames:'',frames2:''},arch:{W:7700,H:5100,split:'5100',eave:2600,crown:940,roofR:7073.5,colIn:500,frames:''},flow:{H:2850,pw:1000,split:'2850',fseg:'4400, 4000경사, 1500, 4600경사, 800',flH:3500,flAng:30,flRows:'1',flPy:340,fpos:'',stairs:true},step:{W:2500,H:3000,pw:1000,stN:5,stP:2500,stD:1000,stHc:2900,stFall:200,stR:500,stY1:650,stY2:2450,stairs:true}};let FAILWHY='';
+function pickType(t){Object.assign(S,DEF[t],{type:t,ready:true,model:'',trussManual:false});S.grid=null;UNDO.length=0;S.note=FAILWHY+' '+({stand:'스탠드형',arch:'아치형',step:'계단형',flow:'계단 일체형',free:'자유형'}[t])+' 기본 치수로 보여 드려요. 아래 "치수·구조"에서 도면 치수로 고치면 3D에 바로 반영돼요.';
+  setInputs();all();$('recNote').textContent=S.note;$('recNote').hidden=false;$('dims').open=true;$('tyStand').hidden=$('tyArch').hidden=$('tyFree').hidden=$('tyStep').hidden=$('tyFlow').hidden=true;stage(2)}
+$('tyStand').onclick=()=>pickType('stand');$('tyStep').onclick=()=>pickType('step');$('tyFlow').onclick=()=>pickType('flow');$('tyFree').onclick=()=>pickType('free');$('tyArch').onclick=()=>pickType('arch');
+$('ovGo').onclick=()=>{DW.forEach(d=>delete d.ocrFail);recognize()};
+$('reRec').onclick=()=>{DW.forEach(d=>delete d.ocrFail);stage(1);recognize()};
+$('ovManual').onclick=()=>{$('dims').open=true;$('manGo').hidden=false;$('dims').scrollIntoView({behavior:'smooth',block:'start'})};
+$('manGo').onclick=()=>{S.ready=true;S.note='';$('recNote').hidden=true;S.grid=null;all();stage(2)};
+function applyRec(r){
+  S.type=r.type;S.trussManual=false;const got=[],miss=[];const put=(k,v,lab)=>{if(v){S[k]=v;got.push(`${lab} ${v}`)}else miss.push(lab)};
+  if(r.type==='mono'){
+    Object.assign(S,DEF.free);S.type='free';put('W',r.len,'길이');put('H',r.span,'단면 폭');put('fhF',r.hF,'앞쪽(기둥) 높이');
+    S.fhB=(+S.fhF||2400)+(+r.rise||700);got.push(`뒤쪽 높이 ${S.fhF}+${r.rise||700}`);S.fyp=0;S.fcurve='line';S.feave=400;S.fstairs=false;
+    S.rows=[{y:r.rowY,base:'',d:101.6,frames:r.frames?r.frames.join(','):'',truss:false}];got.push(`기둥 한 줄 (앞 끝에서 ${r.rowY})`);if(r.frames)got.push(`기둥 ${r.frames.length}개 (${r.frames.join(', ')})`);
+  }else if(r.type==='flow'){
+    Object.assign(S,DEF.flow);S.fseg=r.segs.map(x=>x.L+(x.slope?'경사':'')).join(', ');got.push(`지붕 구간 ${S.fseg} (합 ${r.len})`);
+    put('H',r.width,'폭');put('flH',r.hgt,'지붕 높이');S.split=String(S.H);S.fpos='';
+  }else if(r.type==='step'){
+    Object.assign(S,DEF.step);put('stN',r.n,'구간 수');put('H',r.secL,'한 구간 길이');put('W',r.width,'폭');put('stD',r.drop,'구간마다 내려가는 높이');
+    S.stP=Math.max(500,S.H-500);S.stY2=Math.max(S.stY1+300,S.H-(+S.stR||500)-50);
+  }else if(r.type==='stand'){
+    put('W',r.len,'길이');put('H',r.span,'단면 폭');put('hF',r.hF,'앞쪽 높이');put('rise',r.rise,'올라가는 높이');
+    if(r.parts){S.y1=r.parts[0];S.y2=r.parts[0]+r.parts[1];got.push(`기둥 위치 ${r.parts.join('+')}`)}else{S.y1=Math.round(S.H*.37);S.y2=Math.round(S.H*.77);miss.push('기둥 위치')}
+    if(r.frames){S.frames=r.frames.join(',');S.frames2=[r.frames[0],r.frames[r.frames.length-1]].join(',');got.push(`기둥 간격 ${r.frames.length-1}칸`)}else{S.frames='';S.frames2='';miss.push('기둥 간격')}
+  }else{
+    put('W',r.len,'길이');put('H',r.span,'아치 폭');put('crown',r.crown,'기둥 위~꼭대기');put('roofR',r.roofR&&r.roofR>S.H/2?r.roofR:null,'지붕 R');S.frames='';S.eave=2600;put('eave',r.eave,'기둥 높이');
+  }
+  if(r.type==='mono')r.type='free';
+  S.split=String(S.H);S.pw=Math.min(1000,+S.pw||1000);S.model=r.raw||'';S.note2=r.type==='free'?' 앞 곡선 처마(400)는 표준값이에요.':r.type==='step'?' 구간 간격(겹침 500)·지붕 기울기·기둥 위치는 도면에 숫자가 없어 표준값을 썼어요.':r.type==='flow'?' 평평한 구간과 경사 구간이 번갈아 있다고 보고, 계단 경사 30°·기둥 위치는 표준값을 썼어요.':'';
+  S.note=`${DW.some(d=>d.ocr)?'그림 도면은 숫자 인식(OCR)으로 읽어서 틀릴 수 있어요. 꼭 확인해 주세요. ':''}${({stand:'스탠드형',free:'한 줄 기둥 경사 지붕(자유형으로 만듦)',flow:'계단 일체형 (지붕 하나가 계단을 따라 꺾임)',step:'계단형 (구간 '+(r.n||'')+'개, 트러스 없음)'}[r.type])||'아치형'} 구조로 알아봤어요. 읽은 값: ${got.join(', ')||'없음'}.${miss.length?' 못 읽은 값('+miss.join(', ')+')은 기본값을 썼어요.':''} 다르면 아래에서 고치면 3D에 바로 반영돼요.${S.note2||''}`;
+  S.ready=true;S.grid=null;UNDO.length=0;setInputs();all();
+  $('recNote').textContent=S.note;$('recNote').hidden=false;$('dims').open=true;
+  stage(2);
+}
+
+// ---- 입력
+const NUMK=['feave','flH','flAng','flPy','stN','stP','stD','stHc','stFall','stR','stY1','stY2','W','H','pw','eave','crown','roofR','colIn','hF','rise','y1','y2','fhF','fhB','fyp','fhp','fs0','fsn','ftr','frs'],INK=['feave','flH','flAng','flPy','flRows','fseg','fpos','stN','stP','stD','stHc','stFall','stR','stY1','stY2','W','H','pw','split','site','eave','crown','roofR','colIn','frames','frames2','hF','rise','y1','y2','type','fhF','fhB','fyp','fhp','fcurve','fs0','fsn','ftr','frs'];
+let LASTTY=null;
+function tyUI(){const st=S.type==='step';$('mCol').textContent=st?'구간 통째로':'열 단위';$('mCell').textContent=st?'지붕재 한 장씩':'칸 단위';
+  if(st&&LASTTY!=='step'&&S.mode!=='cell')setMode('cell');LASTTY=S.type;document.querySelectorAll('#dims [data-ty],#dims [data-ty] [data-ty]').forEach(e=>e.hidden=!e.dataset.ty.split(' ').includes(S.type));renderRows()}
+const DIAS=[[165.2,'Ø165.2'],[139.8,'Ø139.8'],[127,'Ø127'],[114.3,'Ø114.3'],[101.6,'Ø101.6'],[76.3,'Ø76.3']];
+function renderRows(){const box=$('rowsT');if(!box)return;const R=S.rows||[];
+  box.innerHTML=R.map((r,i)=>`<div class="rowc"><b>${i+1}번 기둥 줄</b><button type="button" class="x" data-rdel="${i}" aria-label="${i+1}번 줄 빼기">×</button>
+    <label>위치 (mm)<input type="number" data-ri="${i}" data-rk="y" value="${esc(r.y)}" min="0" step="10"></label>
+    <label>바닥 높이<input type="number" data-ri="${i}" data-rk="base" value="${esc(r.base)}" placeholder="자동" min="0" step="10"></label>
+    <label>굵기<select data-ri="${i}" data-rk="d">${DIAS.map(([v,l])=>`<option value="${v}"${+r.d===v?' selected':''}>${l}</option>`).join('')}</select></label>
+    <label class="w2">길이 방향 위치 (쉼표)<input type="text" data-ri="${i}" data-rk="frames" value="${esc(r.frames)}" placeholder="자동 (3.5m 간격)" inputmode="numeric"></label>
+    <label class="chk"><input type="checkbox" data-ri="${i}" data-rk="truss"${r.truss?' checked':''}> 트러스</label></div>`).join('');
+  $('rowAdd').disabled=R.length>=4}
+document.addEventListener('change',e=>{const el=e.target.closest('[data-ri]');if(!el)return;const r=S.rows[+el.dataset.ri],k=el.dataset.rk;if(k==='truss')S.trussManual=true;r[k]=k==='truss'?el.checked:k==='frames'||k==='base'?el.value.trim():+el.value;all()});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-rdel]');if(!b)return;S.rows.splice(+b.dataset.rdel,1);renderRows();all()});
+$('rowAdd').onclick=()=>{if((S.rows||[]).length>=4)return;const last=S.rows[S.rows.length-1];S.rows.push({y:Math.min(+S.H||3000,(last?+last.y:0)+1000),base:'',d:127,frames:'',truss:false});renderRows();all()};
+$('fstairs').addEventListener('change',()=>{S.fstairs=$('fstairs').checked;all()});
+function setInputs(){tyUI();for(const k of INK)$(k).value=S[k];for(const k of['truss','trussL','pdf3d','pdfDraw','pdfSite'])$(k).checked=!!S[k];$('stairs').checked=S.stairs!==false;$('fstairs').checked=S.fstairs!==false}
+for(const k of INK){const el=$(k);el.addEventListener(k==='site'?'input':'change',()=>{
+  if(k==='pw'&&+el.value>1000){el.value=1000;alertPw()}
+  S[k]=NUMK.includes(k)?+el.value:el.value;if(k==='type'){S.trussManual=false;const fresh=S.type==='step'&&!S.stN||S.type==='flow'&&!S.fseg;for(const[d,v]of Object.entries(DEF[S.type]||{}))if(S[d]==null||S[d]==='')S[d]=v;if(fresh)Object.assign(S,DEF[S.type]);S.grid=null;setInputs()}all()})}
+function alertPw(){const n=$('recNote');n.textContent='지붕재 폭은 최대 1000mm예요. 1000으로 맞췄어요.';n.hidden=false}
+$('stairs').addEventListener('change',()=>{S.stairs=$('stairs').checked;drawSec();D3.s=true;if(T&&T.loop)sync3D()});
+for(const k of['truss','trussL','pdf3d','pdfDraw','pdfSite'])$(k).addEventListener('change',()=>{S[k]=$(k).checked;if(k[0]==='t')S.trussManual=true;save();if(k[0]==='t'){drawSec();D3.s=true;if(T&&T.loop)sync3D()}});
+function setMode(m){S.mode=m;$('mCol').setAttribute('aria-pressed',m==='col');$('mCell').setAttribute('aria-pressed',m==='cell');save()}
+$('mCol').onclick=()=>setMode('col');$('mCell').onclick=()=>setMode('cell');
+document.addEventListener('click',e=>{
+  const b=e.target.closest('.sw,.sw2');if(b){S.sel=b.dataset.id;renderSw();save();return}
+  const pr=e.target.closest('[data-pre]');if(pr){const p=PRESETS[+pr.dataset.pre];push();const nr=S.grid.length,nc=S.grid[0].length;S.grid=S.grid.map((row,r)=>row.map((_,c)=>presetAt(p,r,c,nr,nc)));recolor();draw();renderQty();save();return}
+  const d=e.target.closest('[data-del]');if(d){S.pattern.splice(+d.dataset.del,1);renderChips();save();return}
+});
+
+// ---- 3D 화면 + 지붕 누르면 칠하기
+async function start3D(){
+  const m=$('v3msg');let t=null;if(!T){m.textContent='3D 불러오는 중…';m.hidden=false}
+  try{t=await load3D()}catch(e){}
+  if(!t){m.textContent='3D를 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.';m.hidden=false;return}
+  m.hidden=true;hook3D(t);if(ST!==2)return;size3D();sync3D();if(!t.loop){t.loop=true;loop()}
+}
+function hook3D(t){
+  if(t.hooked)return;t.hooked=true;t.auto=false;
+  const el=t.r.domElement,ray=new THREE.Raycaster(),nd=new THREE.Vector2();let painting=false,last='';
+  const pick=e=>{if(!t.roof)return null;const b=el.getBoundingClientRect();nd.set((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1);ray.setFromCamera(nd,t.cam);const h=ray.intersectObjects(t.roof.children)[0];return h?h.object.userData:null};
+  const paintAt=u=>{const k=S.mode==='col'?'c'+u.c:u.r+'-'+u.c;if(k===last)return;last=k;if(S.mode==='col')S.grid.forEach(row=>row[u.c]=S.sel);else S.grid[u.r][u.c]=S.sel;recolor()};
+  // 지붕 위에서 누르면 칠하기(끌면 이어서 칠함), 지붕 밖에서 누르면 화면 돌리기
+  const gplane=new THREE.Plane(new THREE.Vector3(0,1,0),0),gp=new THREE.Vector3();let moving=null;
+  const ground=e=>{const b=el.getBoundingClientRect();nd.set((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1);ray.setFromCamera(nd,t.cam);return ray.ray.intersectPlane(gplane,gp)?gp.clone():null};
+  el.addEventListener('pointerdown',e=>{if(e.button!==0||(e.pointerType==='touch'&&!e.isPrimary))return;
+    if(PH.on&&PH.tool==='move'){const p=ground(e);if(!p)return;e.stopImmediatePropagation();moving={dx:PH.x-p.x,dz:PH.z-p.z};try{el.setPointerCapture(e.pointerId)}catch(_){}return}
+    const u=pick(e);if(!u)return;
+    e.stopImmediatePropagation();painting=true;last='';if(t.ctl)t.ctl.enabled=false;push();paintAt(u);try{el.setPointerCapture(e.pointerId)}catch(_){}},{capture:true});
+  el.addEventListener('pointermove',e=>{if(moving){const p=ground(e);if(p){PH.x=+(p.x+moving.dx).toFixed(2);PH.z=Math.min(-1,+(p.z+moving.dz).toFixed(2));T.model.position.set(PH.x,0,PH.z);placeSun()}return}
+    if(!painting)return;const u=pick(e);if(u)paintAt(u)});
+  el.addEventListener('wheel',e=>{if(!PH.on)return;e.preventDefault();PH.s=Math.round(Math.min(250,Math.max(40,PH.s*(e.deltaY<0?1.05:.952))));applyPH()},{passive:false});
+  const end=()=>{moving=null;if(!painting)return;painting=false;if(t.ctl&&!PH.on)t.ctl.enabled=true;draw();renderQty();save()};
+  el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);
+}
+function palOpen(o){$('vpal').hidden=!o;$('tColor').setAttribute('aria-expanded',o)}
+$('tColor').onclick=()=>palOpen($('vpal').hidden);$('vpx').onclick=()=>palOpen(false);
+document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{if(T){T.auto=false;fit3D(b.dataset.view)}});
+
+
+// 되돌리기
+const UNDO=[];function push(){UNDO.push(JSON.stringify(S.grid));if(UNDO.length>60)UNDO.shift()}
+function undo(){if(!UNDO.length)return;S.grid=JSON.parse(UNDO.pop());fitGrid();recolor();draw();renderQty();save()}
+$('undo').onclick=undo;addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!/INPUT/.test(document.activeElement.tagName)){e.preventDefault();undo()}});
+
+// 시트 위에서 칠하기
+const pt=e=>{const b=cv.getBoundingClientRect();return{x:(e.clientX-b.left)*BW/b.width,y:(e.clientY-b.top)*BH/b.height}};
+function hitCell(p){const L=layout();if(p.x<L.x||p.x>L.x+L.w||p.y<L.y||p.y>L.y+L.h)return null;let c=0,r=0;while(c<L.xs.length-2&&p.x>L.xs[c+1])c++;while(r<L.ys.length-2&&p.y>L.ys[r+1])r++;return{r,c}}
+function hitPal(p){for(const q of pal())if(Math.hypot(p.x-q.x,p.y-q.y)<=q.r)return q.id;for(const q of PCP)if(p.x>=q.x&&p.x<=q.x+q.w&&p.y>=q.y&&p.y<=q.y+q.h)return q.id;return null}
+let painting=false;
+function paint(h){if(!h)return;if(S.mode==='col')S.grid.forEach(row=>row[h.c]=S.sel);else S.grid[h.r][h.c]=S.sel;recolor();draw()}
+cv.addEventListener('pointerdown',e=>{const p=pt(e),id=hitPal(p);if(id){S.sel=id;renderSw();save();msg(BY[id].n+' 선택됨');return}const h=hitCell(p);if(!h)return;push();painting=true;try{cv.setPointerCapture(e.pointerId)}catch(_){}paint(h)});
+cv.addEventListener('pointermove',e=>{if(painting)paint(hitCell(pt(e)))});
+const end=()=>{if(painting){painting=false;renderQty();save()}};cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
+
+// ---- 3D
+const THREEJS=['https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js','https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js'];
+async function load3D(){await lib(THREEJS[0]);await lib(THREEJS[1]).catch(()=>{});return ensure3D()}
+function ensure3D(){
+  if(T)return T;if(!window.THREE)return null;
+  let r;try{r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true,alpha:true})}catch(e){return null}
+  r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFSoftShadowMap;r.outputEncoding=THREE.sRGBEncoding;$('v3').prepend(r.domElement);
+  const sc=new THREE.Scene();sc.background=lin('#dfe9f2');
+  try{const c=document.createElement('canvas');c.width=1024;c.height=512;const g=c.getContext('2d'),gr=g.createLinearGradient(0,0,0,512);
+    gr.addColorStop(0,'#b9d3ea');gr.addColorStop(.46,'#f4f8fb');gr.addColorStop(.5,'#ffffff');gr.addColorStop(.53,'#7f847e');gr.addColorStop(1,'#4c514b');g.fillStyle=gr;g.fillRect(0,0,1024,512);
+    g.fillStyle='#ffffff';[[80,60,220,50],[420,40,300,36],[800,90,160,44],[250,150,380,22]].forEach(a=>g.fillRect(...a));
+    const et=new THREE.CanvasTexture(c);et.mapping=THREE.EquirectangularReflectionMapping;et.encoding=THREE.sRGBEncoding;
+    const pm=new THREE.PMREMGenerator(r);sc.environment=pm.fromEquirectangular(et).texture;et.dispose();pm.dispose()}catch(e){}
+  const cam=new THREE.PerspectiveCamera(38,1.6,0.1,2000);
+  sc.add(new THREE.HemisphereLight(0xffffff,0x7d8578,0.35));
+  const sun=new THREE.DirectionalLight(0xfff6ea,1.0);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-0.0005;sc.add(sun);sc.add(sun.target);
+  const ctl=THREE.OrbitControls?new THREE.OrbitControls(cam,r.domElement):null;
+  if(ctl){ctl.enableDamping=true;ctl.maxPolarAngle=Math.PI*0.495;ctl.minDistance=2;ctl.maxDistance=200;ctl.autoRotateSpeed=0.5}
+  const steel=new THREE.MeshStandardMaterial({color:lin('#9da2a7'),metalness:1,roughness:.3,envMapIntensity:.85});
+  const under=new THREE.MeshPhysicalMaterial({color:lin('#d6d9dc'),metalness:.75,roughness:.32,envMapIntensity:.9,side:THREE.BackSide});
+  const trim=new THREE.MeshPhysicalMaterial({color:lin('#aeb2b6'),metalness:.8,roughness:.3,clearcoat:.5,clearcoatRoughness:.2});
+  T={r,sc,cam,ctl,sun,steel,trim,under,conc:new THREE.MeshStandardMaterial({color:lin('#bdb9b1'),roughness:.92,envMapIntensity:.3}),struct:null,roof:null,auto:!matchMedia('(prefers-reduced-motion: reduce)').matches,loop:false,key:'',mats:{},cyl:new THREE.CylinderGeometry(1,1,1,24),box:new THREE.BoxGeometry(1,1,1),cover:new THREE.MeshPhysicalMaterial({color:lin('#7a4a31'),roughness:.42,metalness:.3,clearcoat:.6,clearcoatRoughness:.2})};
+  T.model=new THREE.Group();sc.add(T.model);
+  T.catcher=new THREE.Mesh(new THREE.PlaneGeometry(400,400),new THREE.ShadowMaterial({opacity:.38}));T.catcher.rotation.x=-Math.PI/2;T.catcher.position.y=.002;T.catcher.receiveShadow=true;T.catcher.visible=false;sc.add(T.catcher);
+  new ResizeObserver(size3D).observe($('v3'));size3D();return T;
+}
+function lin(h){return new THREE.Color(h).convertSRGBToLinear()}
+function size3D(){if(!T)return;const b=$('v3'),w=b.clientWidth,h=b.clientHeight;if(!w||!h)return;T.r.setPixelRatio(Math.min(devicePixelRatio||1,2));T.r.setSize(w,h,false);T.cam.aspect=w/h;T.cam.updateProjectionMatrix()}
+function archGeo(){
+  const g=geo(),W=g.W/1000,D=g.H/1000,Hc=Math.max(1.5,(+S.eave||2600)/1000),cr=Math.max(.25,(+S.crown||940)/1000);
+  const R=Math.max(D/2+.05,(+S.roofR||7073.5)/1000),ci=Math.min(D/2-.4,Math.max(.1,(+S.colIn||500)/1000)),zc=Hc+cr;
+  const sag=(r,y)=>r-Math.sqrt(Math.max(0,r*r-(y-D/2)**2));
+  const OT=.1665,Rt=R-OT,dep=.33,Rb=Rt-dep;
+  let fr=String(S.frames||'').split(/[,\s]+/).filter(Boolean).map(Number).filter(v=>isFinite(v)&&v>=0&&v<=g.W).map(v=>v/1000);
+  if(!fr.length){const n=Math.max(1,Math.ceil(Math.max(0,W-1)/6));fr=Array.from({length:n+1},(_,i)=>Math.min(W,.5)+Math.max(0,W-1)*i/n)}
+  return{W,D,Hc,zc,ci,fr,truss:!!S.truss,trussL:!!S.trussL,cw:g.cw,zr:y=>zc-sag(R,y),ztc:y=>zc-OT-sag(Rt,y),zbc:y=>zc-OT-dep-sag(Rb,y)};
+}
+const fx=(str,Wmm)=>String(str||'').split(/[,\s]+/).filter(Boolean).map(Number).filter(v=>isFinite(v)&&v>=0&&v<=Wmm).map(v=>v/1000);
+function standGeo(){
+  const g=geo(),W=g.W/1000,D=g.H/1000,hF=Math.max(1.5,(+S.hF||3000)/1000),ri=Math.max(0,(+S.rise||0)/1000);
+  const y1=Math.min(D-.2,Math.max(.1,(+S.y1||1100)/1000)),y2=Math.min(D-.05,Math.max(y1+.3,(+S.y2||2300)/1000));
+  let f1=fx(S.frames,g.W);if(!f1.length){const n=Math.max(1,Math.ceil(Math.max(0,W-1)/3.5));f1=Array.from({length:n+1},(_,i)=>.5+Math.max(0,W-1)*i/n)}
+  let f2=fx(S.frames2,g.W);if(!f2.length)f2=[f1[0],f1[f1.length-1]];
+  // 지붕: 앞 끝(hF)에서 뒤 기둥 조금 뒤 꼭대기(hF+rise)까지 원호, 뒤 끝은 살짝 내려감 (도면 단면 모양)
+  const yc=y2+(D-y2)*.15,Rr=ri>0?(yc*yc+ri*ri)/(2*ri):1e9;
+  const zr=y=>ri>0?hF+ri-(Rr-Math.sqrt(Math.max(0,Rr*Rr-(y-yc)**2))):hF;
+  // 스탠드 계단: 앞 기둥 조금 앞에서 시작, 단 너비 600·높이 300 — 기둥은 계단 위에 섬
+  const stairs=S.stairs!==false,s0=Math.max(0,y1-.31),tread=.6,riser=.3,base=y=>!stairs||y<s0?0:Math.min(2.4,(Math.floor((y-s0)/tread)+1)*riser);
+  return{stand:1,W,D,y1,y2,f1,f2,zc:hF+ri,cw:g.cw,zr,stairs,s0,tread,riser,base,frameX:f1[0]};
+}
+// 자유형: 단면 점(앞 끝·꼭대기·뒤 끝)으로 지붕 모양, 기둥 줄은 직원이 직접
+function interp(P,curve){const n=P.length,xs=P.map(p=>p[0]),ys=P.map(p=>p[1]),d=[];for(let i=0;i<n-1;i++)d.push((ys[i+1]-ys[i])/((xs[i+1]-xs[i])||1));
+  const m=new Array(n).fill(0);if(n===2){m[0]=d[0]*1.45;m[1]=d[0]*.55}else{for(let i=1;i<n-1;i++)m[i]=d[i-1]*d[i]<=0?0:(d[i-1]+d[i])/2;m[0]=d[0]*1.5-m[1]*.5;m[n-1]=d[n-2]*1.5-m[n-2]*.5;if(m[0]*d[0]<0)m[0]=0;if(m[n-1]*d[n-2]<0)m[n-1]=0}
+  return y=>{if(y<=xs[0])return ys[0];if(y>=xs[n-1])return ys[n-1];let i=0;while(i<n-2&&y>xs[i+1])i++;const h=xs[i+1]-xs[i],t=(y-xs[i])/h;
+    if(!curve)return ys[i]+(ys[i+1]-ys[i])*t;const t2=t*t,t3=t2*t;return(2*t3-3*t2+1)*ys[i]+(t3-2*t2+t)*h*m[i]+(-2*t3+3*t2)*ys[i+1]+(t3-t2)*h*m[i+1]}}
+function freeGeo(){
+  const g=geo(),W=g.W/1000,D=g.H/1000,mm=v=>(+v||0)/1000,cl=(v,a,b)=>Math.min(b,Math.max(a,v));
+  const hF=Math.max(.5,mm(S.fhF)||3),hB=Math.max(.5,mm(S.fhB)||3),yp=mm(S.fyp),hp=Math.max(.5,mm(S.fhp)||3);
+  const Re=Math.min(D*.4,Math.max(0,mm(S.feave))),P=[[Re,hF]];if(yp>Re+.05&&yp<D-.05)P.push([yp,hp]);P.push([D,hB]);const z0=interp(P,S.fcurve!=='line');
+  // 앞 곡선 처마: 지붕 기울기에 맞닿아(꺾임 없이) 앞 끝에서 수직으로 떨어지는 원호
+  const th=Re>0?Math.atan((z0(Re+.01)-z0(Re))/.01):0,rr=Re/Math.max(.2,1-Math.sin(th)),ccy=Re+rr*Math.sin(th),ccz=hF-rr*Math.cos(th);
+  const zr=y=>y>=Re||Re<=0?z0(y):ccz+Math.sqrt(Math.max(0,rr*rr-(y-ccy)**2));
+  const stairs=S.fstairs!==false,s0=mm(S.fs0),tread=Math.max(.2,mm(S.ftr)||.6),riser=Math.max(.05,mm(S.frs)||.3),sn=cl(Math.round(+S.fsn||4),1,10);
+  const stairBase=y=>!stairs||y<s0?0:Math.min(sn,Math.floor((y-s0)/tread)+1)*riser;
+  const rows=(S.rows||[]).map(r=>{const y=cl(mm(r.y),0,D);let fr=fx(r.frames,g.W);if(!fr.length){const n=Math.max(1,Math.ceil(Math.max(0,W-1)/3.5));fr=Array.from({length:n+1},(_,i)=>.5+Math.max(0,W-1)*i/n)}
+    return{y,rad:cl(mm(r.d||165.2)/2,.015,.2),base:r.base===''||r.base==null||!isFinite(+r.base)?stairBase(y):mm(r.base),fr,truss:!!r.truss}});
+  let zc=0;for(let i=0;i<=40;i++)zc=Math.max(zc,zr(D*i/40));
+  return{stand:1,free:1,W,D,zr,zc,cw:g.cw,rows,stairs,s0,tread,riser,sn,frameX:rows.length?rows[0].fr[0]:.5};
+}
+function lTruss(cyl,box,W,y,tt){const tb=tt-.3,x0=.05,x1=W-.05,n=Math.max(4,2*Math.round((x1-x0)/.7));
+  box([x0,y,tt],[x1,y,tt],.08,.08);box([x0,y,tb],[x1,y,tb],.08,.08);
+  for(let i=0;i<n;i++){const xa=x0+(x1-x0)*i/n,xb=x0+(x1-x0)*(i+1)/n,up=i>=n/2;cyl([xa,y,up?tb+.04:tt-.04],[xb,y,up?tt-.04:tb+.04],.03175)}
+  for(let i=0;i<=n;i++){const x=x0+(x1-x0)*i/n;cyl([x,y,tb+.04],[x,y,tt-.04],.03175)}}
+function freeMembers(M){
+  const {W,D,zr,rows}=M,L=[];
+  const cyl=(a,b,r,m)=>L.push({t:'c',a,b,r,m:m||'steel'}),box=(a,b,w,h,m)=>L.push({t:'b',a,b,w,h,m:m||'steel'});
+  const arc=roofTop(L,M,box),pz=y=>zr(y)-.0948,gz=y=>zr(y)-.19;
+  const np=Math.max(2,Math.round((D-.3)/.75)),ps=new Set();for(let i=0;i<=np;i++)ps.add(+(.15+(D-.3)*i/np).toFixed(3));
+  for(const y of ps)cyl([0,y,pz(y)],[W,y,pz(y)],.03175);
+  const fs=[...new Set(rows.flatMap(r=>r.fr).map(v=>+v.toFixed(3)))];
+  for(const x of fs)arc(x,.12,D-.06,gz,(a,b)=>cyl(a,b,.0635));
+  for(const r of rows){let top=gz(r.y)-.0635;if(r.truss){const tt=top-.04;lTruss(cyl,box,W,r.y,tt);top=tt}
+    for(const x of r.fr){const b=r.base;if(top-b<.3)continue;const rc=r.rad+.018,cv=b+Math.min(2,(top-b)*.68);
+      cyl([x,r.y,b],[x,r.y,top],r.rad);cyl([x,r.y,b],[x,r.y,cv],rc,'cover');cyl([x,r.y,cv-.012],[x,r.y,cv+.012],rc+.006,'trim');cyl([x,r.y,b],[x,r.y,b+.025],rc+.006,'trim')}}
+  if(M.stairs){const yEnd=D-.2;for(let k=1;k<=M.sn&&M.s0+(k-1)*M.tread<yEnd-.05;k++){const ya=M.s0+(k-1)*M.tread;L.push({t:'s',a:[-.4,ya,(k-1)*M.riser],b:[W+.4,yEnd,k*M.riser],m:'conc'})}}
+  return L;
+}
+// 계단형: 구간마다 지붕이 앞으로 살짝 기울다가 앞 끝에서 곡선 처마로 떨어짐, 다음 구간은 간격만큼 앞·낮은 곳에서 시작 (트러스 없음)
+function stepGeo(){
+  const g=geo(),mm=v=>(+v||0)/1000,cl=(v,a,b)=>Math.min(b,Math.max(a,v)),n=g.n,L=g.L/1000,W=g.Wd/1000;
+  const p=cl(mm(S.stP)||L-.5,.3,L+5),drop=cl(mm(S.stD),0,5),hc=Math.max(1.5,mm(S.stHc)||2.9),Re=cl(mm(S.stR),0,L*.5),uf=L-Re,fall=cl(mm(S.stFall),0,1.5);
+  const y1=cl(mm(S.stY1)||.65,.05,L-.2),y2=cl(mm(S.stY2)||L-Re-.05,y1+.2,L-.02);
+  const prof=u=>u<=uf?-fall*u/Math.max(uf,.01):-fall-Re+Math.sqrt(Math.max(0,Re*Re-(u-uf)**2));
+  const D=(n-1)*p+L,stairs=S.stairs!==false&&n>1;
+  // 바닥: 맨 위 단(첫 구간 아래) → 계단으로 마지막 구간 앞 기둥 조금 앞까지 내려감
+  const ys0=Math.min(p-.2,L-.2),ye=(n-1)*p+Math.max(y2-.45,y1+.3),Gt=stairs?(n-1)*drop+.9:0;
+  const ground=y=>!stairs?0:y<=ys0?Gt:y>=ye?0:Gt*(1-(y-ys0)/(ye-ys0));
+  const secs=Array.from({length:n},(_,i)=>({y0:i*p,zb:stairs?Gt+hc-i*drop:hc+(n-1-i)*drop}));
+  // 단면 미리보기용: 그 위치 위에 있는 지붕 중 가장 높은 것
+  const zr=y=>{let z=0;for(const s of secs){const u=y-s.y0;if(u>=0&&u<=L)z=Math.max(z,s.zb+prof(u))}return z};
+  const zc=Math.max(...secs.map(s=>s.zb))+.1;
+  // 기둥: 앞 구간의 앞 기둥이 다음 구간 뒤 끝을 같이 받침(도면 입면도처럼) → 맨 위 구간만 뒤 기둥이 따로 있음
+  const share=Math.abs(y2-p)<.45,posts=i=>i===0||!share?[y1,y2]:[y2],backU=i=>i===0||!share?y1:Math.max(.03,y2-p);
+  return{step:1,W,D,L,p,n,drop,Re,uf,fall,y1,y2,prof,secs,posts,backU,share,ground,ys0,ye,Gt,stairs,zr,zc,cw:g.cw,rh:g.rh,frameX:.15};
+}
+function stepMembers(M){
+  const {W,L,prof,secs,y1,y2,ground}=M,Lm=[];
+  const cyl=(a,b,r,m)=>Lm.push({t:'c',a,b,r,m:m||'steel'}),box=(a,b,w,h,m)=>Lm.push({t:'b',a,b,w,h,m:m||'steel'});
+  const NA=Math.max(24,Math.round(L/.06)),xp=[.15,W-.15];
+  const xsP=[0];M.rh.forEach(v=>xsP.push(xsP[xsP.length-1]+v/1000));
+  secs.forEach((s,si)=>{const Z=u=>s.zb+prof(u),Y=u=>s.y0+u,bu=M.backU(si);
+    const run=(x,u0,u1,dz,fn)=>{for(let i=0;i<NA;i++){const ua=u0+(u1-u0)*i/NA,ub=u0+(u1-u0)*(i+1)/NA;fn([x,Y(ua),Z(ua)+dz],[x,Y(ub),Z(ub)+dz])}};
+    // 지붕재 이음 프레임·몰딩(폭 방향 지붕재 경계마다), 지붕처마(디자인 각관) 앞·뒤 끝
+    xsP.forEach((x,i)=>{const xx=cl2(x,.025,W-.025);run(xx,.03,L-.01,-.033,(a,b)=>box(a,b,.04,.06));run(xx,0,L,.007,(a,b)=>box(a,b,.05,.014,'mold'));
+      if(i<xsP.length-1)run((x+xsP[i+1])/2,.05,L-.03,-.06,(a,b)=>box(a,b,.02,.04))});
+    box([0,Y(.025),Z(.025)-.035],[W,Y(.025),Z(.025)-.035],.05,.1);
+    box([0,Y(L),Z(L)-.03],[W,Y(L),Z(L)-.03],.06,.06);
+    // 가로보 Ø63.5 (폭 방향), 기둥 위 보 ㅁ50×100
+    const nb=Math.max(2,Math.round((M.uf-.3)/.8));for(let i=0;i<=nb;i++){const u=.15+(M.uf-.3)*i/nb;cyl([0,Y(u),Z(u)-.095],[W,Y(u),Z(u)-.095],.03175)}
+    for(const u of[bu,y2])box([0,Y(u),Z(u)-.19],[W,Y(u),Z(u)-.19],.05,.1);
+    for(const x of xp){run(x,si&&M.share?bu:Math.max(.03,y1-.25),Math.min(M.uf,y2+.06),-.19,(a,b)=>box(a,b,.05,.1));
+      // 기둥 Ø101.6 + 기둥커버 (계단 위에 섬)
+      for(const u of M.posts(si)){const y=Y(u),b=ground(y),top=Z(u)-.24;if(top-b<.3)continue;const cv=b+Math.min(1.9,(top-b)*.62);
+        cyl([x,y,b],[x,y,top],.0508);cyl([x,y,b],[x,y,cv],.068,'cover');cyl([x,y,cv-.012],[x,y,cv+.012],.074,'trim');cyl([x,y,b],[x,y,b+.025],.074,'trim')}}});
+  // 계단: 맨 위 단 + 일정한 단으로 내려감
+  if(M.stairs){Lm.push({t:'s',a:[-.4,-.4,0],b:[W+.4,M.ys0,M.Gt],m:'conc'});
+    const k=Math.max(2,Math.round(M.Gt/.17)),tr=(M.ye-M.ys0)/k;
+    for(let i=0;i<k;i++){const z=M.Gt*(1-(i+1)/k);if(z<=.001)break;Lm.push({t:'s',a:[-.4,M.ys0+i*tr,0],b:[W+.4,M.ys0+(i+1)*tr,z],m:'conc'})}}
+  return Lm;
+}
+const cl2=(v,a,b)=>Math.min(b,Math.max(a,v));
+// 계단 일체형: x = 위쪽 끝부터 수평 거리, 지붕은 평평한 구간(계단참 위)과 경사 구간(계단 위)이 꺾이며 이어짐
+function flowGeo(){
+  const g=geo(),mm=v=>(+v||0)/1000,a=cl2(+S.flAng||30,5,60)*Math.PI/180,H=Math.max(1.5,mm(S.flH)||3.5),D=g.H/1000;
+  const segs=[];let x=0,z=0,s=0;for(const q of g.segs){const L=q.L/1000,dx=q.slope?L*Math.cos(a):L,dz=q.slope?-L*Math.sin(a):0;segs.push({s0:s,s1:s+L,x0:x,x1:x+dx,z0:z,z1:z+dz,slope:q.slope,L});s+=L;x+=dx;z+=dz}
+  const drop=-z,S0=s,W=x,top=H+drop;
+  const at=sv=>{sv=cl2(sv,0,S0);const q=segs.find(q=>sv<=q.s1+1e-9)||segs[segs.length-1],t=(sv-q.s0)/(q.L||1);return[q.x0+(q.x1-q.x0)*t,top+q.z0+(q.z1-q.z0)*t]};
+  const zAt=xv=>{const q=segs.find(q=>xv<=q.x1+1e-9)||segs[segs.length-1],t=q.x1>q.x0?cl2((xv-q.x0)/(q.x1-q.x0),0,1):0;return top+q.z0+(q.z1-q.z0)*t};
+  const stairs=S.stairs!==false,ground=xv=>stairs?Math.max(0,zAt(xv)-H):0;
+  // 기둥: 직접 적은 위치, 없으면 위쪽 끝 + 꺾이는 곳마다(평평한 쪽으로 조금) + 긴 경사 구간 가운데
+  let ps=String(S.fpos||'').split(/[,\s]+/).map(Number).filter(v=>v>0).map(v=>v/1000).filter(v=>v<=S0);
+  if(!ps.length){ps=[Math.min(.3,S0/2)];segs.forEach((q,i)=>{const nx=segs[i+1];if(nx&&q.slope!==nx.slope)ps.push(q.slope?q.s1+.15:q.s1-.15);if(q.slope&&q.L>4.2)ps.push((q.s0+q.s1)/2)});
+    const last=segs[segs.length-1];if(!last.slope&&last.L>=1)ps.push(S0-.3)}
+  ps=[...new Set(ps.map(v=>+v.toFixed(3)))].sort((a,b)=>a-b);
+  const py=cl2(mm(S.flPy)||.34,.05,D/2),rows=String(S.flRows)==='2'?[py,D-py]:[D-py];
+  return{flow:1,W,D,H,top,zc:top+.1,segs,S0,at,zAt,ground,stairs,posts:ps,rows,cw:g.cw,rh:g.rh,frameX:0,zr:()=>top,ang:a};
+}
+function flowMembers(M){
+  const {D,segs,at,ground,rows}=M,Lm=[];
+  const cyl=(a,b,r,m)=>Lm.push({t:'c',a,b,r,m:m||'steel'}),box=(a,b,w,h,m)=>Lm.push({t:'b',a,b,w,h,m:m||'steel'});
+  // 지붕을 따라 가는 부재: s0~s1 구간을 꺾이는 점마다 끊어서
+  const along=(y,dz,w,h,m)=>{const br=[0,...segs.map(q=>q.s1)];for(let i=0;i<br.length-1;i++){const [xa,za]=at(br[i]),[xb,zb]=at(br[i+1]);box([xa,y,za+dz],[xb,y,zb+dz],w,h,m)}};
+  along(.03,-.12,.06,.24);along(D-.03,-.12,.06,.24);   // 지붕처마(디자인 각관) 양쪽 옆
+  for(const y of[.35,D/2,D-.35])along(y,-.07,.03,.05);  // 밴딩바
+  for(const y of rows)along(y,-.19,.05,.1);              // 기둥보 ㅁ50×100
+  const xs=[0];M.cw.forEach(v=>xs.push(xs[xs.length-1]+v/1000));
+  xs.forEach((sv,i)=>{const [x,z]=at(sv);box([x,.05,z-.033],[x,D-.05,z-.033],.04,.06);box([x,0,z+.007],[x,D,z+.007],.05,.014,'mold');
+    if(i===0||i===xs.length-1)box([x,0,z-.12],[x,D,z-.12],.06,.24)});
+  for(const sv of M.posts){const [x,z]=at(sv);box([x,.05,z-.19],[x,D-.05,z-.19],.05,.1);   // 기둥 위 가로 보
+    for(const y of rows){const b=ground(x),topz=z-.24;if(topz-b<.3)continue;const cv=b+Math.min(1.9,(topz-b)*.62);
+      cyl([x,y,b],[x,y,topz],.0508);cyl([x,y,b],[x,y,cv],.068,'cover');cyl([x,y,cv-.012],[x,y,cv+.012],.074,'trim');cyl([x,y,b],[x,y,b+.025],.074,'trim')}}
+  // 계단참·계단 (지붕 아래, 지붕 높이 H 만큼 아래)
+  if(M.stairs){const yA=.15,yB=D-.15;
+    Lm.push({t:'s',a:[-1.2,yA,0],b:[segs[0].slope?0:segs[0].x1,yB,ground(0)],m:'conc'});
+    segs.forEach((q,i)=>{if(!q.slope){if(i>0&&q.x1>q.x0&&ground(q.x0)>.01)Lm.push({t:'s',a:[q.x0,yA,0],b:[q.x1,yB,ground(q.x0)],m:'conc'});return}
+      const ga=ground(q.x0),gb=ground(q.x1),k=Math.max(1,Math.round((ga-gb)/.165)),tr=(q.x1-q.x0)/k;
+      for(let j=0;j<k;j++){const zt=ga-(ga-gb)*(j+1)/k;if(zt<=.005)continue;Lm.push({t:'s',a:[q.x0+j*tr,yA,0],b:[q.x0+(j+1)*tr,yB,zt],m:'conc'})}})}
+  return Lm;
+}
+function wt(){return S.type==='free'?freeGeo():S.type==='stand'?standGeo():S.type==='step'?stepGeo():S.type==='flow'?flowGeo():archGeo()}
+// 단면 미리보기 (첫 번째 기둥 줄 위치에서 자른 모습)
+function drawSec(){const c=$('secPrev');if(!c)return;const g=c.getContext('2d'),Wc=c.width,Hc=c.height;g.setTransform(1,0,0,1,0,0);g.fillStyle='#fff';g.fillRect(0,0,Wc,Hc);
+  if(S.type==='flow'){let M;try{M=wt()}catch(e){return}const k=Math.min((Wc-60)/(M.W+1.6),(Hc-80)/(M.zc+.4)),X=x=>30+(x+1.2)*k,Y=z=>Hc-40-z*k;
+    g.strokeStyle='#222';g.lineWidth=1.5;g.beginPath();g.moveTo(10,Y(0));g.lineTo(Wc-10,Y(0));g.stroke();
+    for(const m of flowMembers(M))if(m.t==='s'){g.fillStyle='#d6d3cc';g.fillRect(X(m.a[0]),Y(m.b[2]),(m.b[0]-m.a[0])*k,(m.b[2]-m.a[2])*k)}
+    g.strokeStyle='#7a4a31';g.lineWidth=Math.max(2,.1*k);for(const sv of M.posts){const [x,z]=M.at(sv);g.beginPath();g.moveTo(X(x),Y(M.ground(x)));g.lineTo(X(x),Y(z-.24));g.stroke()}
+    g.strokeStyle='#f25e00';g.lineWidth=4;g.beginPath();g.moveTo(X(0),Y(M.top));for(const q of M.segs)g.lineTo(X(q.x1),Y(M.top+q.z1));g.stroke();
+    g.fillStyle='#c00';g.font='700 20px "Noto Sans KR", sans-serif';g.textAlign='center';for(const q of M.segs){const [x,z]=M.at((q.s0+q.s1)/2);g.fillText(Math.round(q.L*1000)+(q.slope?'':''),X(x),Y(z)-10)}
+    g.fillStyle='#333';g.font='22px "Noto Sans KR", sans-serif';g.fillText(`지붕 펼친 길이 ${Math.round(M.S0*1000)} · 폭 ${Math.round(M.D*1000)} · 기둥 ${M.posts.length*M.rows.length}개`,Wc/2,Hc-8);return}
+  let M,L;try{M=wt();L=members()}catch(e){return}
+  const x0=M.frameX!=null?M.frameX:(M.fr?M.fr[0]:M.f1?M.f1[0]:.5),zmax=Math.max(M.zc,1)+.5,pad=30,k=Math.min((Wc-pad*2)/(M.D+.6),(Hc-70)/zmax),ox=(Wc-(M.D+.6)*k)/2;
+  const X=y=>ox+(y+.3)*k,Y=z=>Hc-40-z*k;
+  g.strokeStyle='#222';g.lineWidth=1.5;g.beginPath();g.moveTo(10,Y(0));g.lineTo(Wc-10,Y(0));g.stroke();
+  for(const m of L)if(m.t==='s'){g.fillStyle='#d6d3cc';g.fillRect(X(m.a[1]),Y(m.b[2]),(m.b[1]-m.a[1])*k,(m.b[2]-m.a[2])*k)}
+  for(const m of L){if(m.t==='s')continue;const a=m.a,b=m.b;
+    if(Math.abs(a[0]-x0)<1e-6&&Math.abs(b[0]-x0)<1e-6){g.strokeStyle={steel:'#555',trim:'#999',mold:'#7cc',cover:'#7a4a31'}[m.m]||'#555';g.lineWidth=Math.max(1,(m.t==='b'?m.h:m.r*2)*k);g.lineCap='butt';g.beginPath();g.moveTo(X(a[1]),Y(a[2]));g.lineTo(X(b[1]),Y(b[2]));g.stroke()}
+    else if(Math.abs(a[1]-b[1])<1e-6&&Math.abs(a[2]-b[2])<1e-6&&Math.abs(b[0]-a[0])>1){g.fillStyle='#333';g.beginPath();g.arc(X(a[1]),Y(a[2]),Math.max(2,(m.r||.03)*k),0,7);g.fill()}}
+  if(M.step){g.strokeStyle='#f25e00';g.lineWidth=4;for(const s of M.secs){g.beginPath();for(let i=0;i<=60;i++){const u=M.L*i/60;i?g.lineTo(X(s.y0+u),Y(s.zb+M.prof(u))):g.moveTo(X(s.y0+u),Y(s.zb+M.prof(u)))}g.stroke()}
+    g.fillStyle='#333';g.font='22px "Noto Sans KR", sans-serif';g.textAlign='center';g.fillText(`구간 ${M.n}개 · 한 구간 ${Math.round(M.L*1000)} · 간격 ${Math.round(M.p*1000)} · 구간마다 ${Math.round(M.drop*1000)} 내려감`,Wc/2,Hc-8);return}
+  g.strokeStyle='#f25e00';g.lineWidth=4;g.beginPath();for(let i=0;i<=60;i++){const y=M.D*i/60;i?g.lineTo(X(y),Y(M.zr(y))):g.moveTo(X(y),Y(M.zr(y)))}g.stroke();
+  g.fillStyle='#c00';g.font='700 26px "Noto Sans KR", sans-serif';g.textAlign='center';
+  const lab=(y,t)=>{const z=M.zr(y);g.fillText(t,X(y),Y(z)-12)};lab(0,Math.round(M.zr(0)*1000)+'');lab(M.D,Math.round(M.zr(M.D)*1000)+'');
+  g.fillStyle='#333';g.font='24px "Noto Sans KR", sans-serif';g.fillText('단면 폭 '+Math.round(M.D*1000)+' mm',X(M.D/2),Hc-8)}
+function prof(){return wt().zr}
+// 부재 목록 (x: 길이, y: 아치 폭, z: 높이, m 단위) — 지붕재 아래로 가로보·밴딩바가 겹치지 않게 쌓음
+function members(){
+  const M=wt();if(M.flow)return flowMembers(M);if(M.step)return stepMembers(M);if(M.free)return freeMembers(M);if(M.stand)return standMembers(M);
+  const {W,D,ci,zr,ztc,zbc,fr}=M,L=[];
+  const cyl=(a,b,r,m)=>L.push({t:'c',a,b,r,m:m||'steel'}),box=(a,b,w,h,m)=>L.push({t:'b',a,b,w,h,m:m||'steel'});
+  const NA=Math.max(12,Math.round(D/.2));
+  const arc=(x,y0,y1,zf,fn)=>{for(let i=0;i<NA;i++){const ya=y0+(y1-y0)*i/NA,yb=y0+(y1-y0)*(i+1)/NA;fn([x,ya,zf(ya)],[x,yb,zf(yb)])}};
+  for(const x of fr)for(const y of[ci,D-ci]){const top=ztc(y)-.04,cv=Math.min(1.5,top*.5);
+    cyl([x,y,0],[x,y,top],.0826);cyl([x,y,0],[x,y,cv],.1,'cover');cyl([x,y,cv-.012],[x,y,cv+.012],.106,'trim');cyl([x,y,0],[x,y,.025],.106,'trim');cyl([x,y,top-.01],[x,y,top+.005],.09,'steel')}
+  for(const x of fr){
+    arc(x,.03,D-.03,ztc,(a,b)=>box(a,b,.08,.08));
+    if(M.truss){arc(x,ci,D-ci,zbc,(a,b)=>box(a,b,.08,.08));
+      const n=Math.max(4,2*Math.round((D-2*ci)/.8));
+      for(let i=0;i<n;i++){const ya=ci+(D-2*ci)*i/n,yb=ci+(D-2*ci)*(i+1)/n,up=i>=n/2;cyl([x,ya,up?zbc(ya)+.04:ztc(ya)-.04],[x,yb,up?ztc(yb)-.04:zbc(yb)+.04],.03175)}
+      for(let i=1;i<n;i++){const y=ci+(D-2*ci)*i/n;cyl([x,y,zbc(y)+.04],[x,y,ztc(y)-.04],.03175)}}
+  }
+  if(M.trussL)for(const y of[ci,D-ci])lTruss(cyl,box,W,y,ztc(y)-.1);
+  const np=Math.max(2,Math.round((D-.3)/.85)),ps=new Set();for(let i=0;i<=np;i++)ps.add(+(.15+(D-.3)*i/np).toFixed(3));ps.add(+ci.toFixed(3));ps.add(+(D-ci).toFixed(3));
+  for(const y of ps){const h=zr(y)-.0948;cyl([0,y,h],[W,y,h],.03175)}
+  for(const y of[.025,D-.025]){const h=zr(y)-.035;box([0,y,h],[W,y,h],.05,.1)}
+  const xs=[0];M.cw.forEach(v=>xs.push(xs[xs.length-1]+v/1000));
+  xs.forEach((x,i)=>{const xx=Math.min(W-.025,Math.max(.025,x));
+    arc(xx,.05,D-.05,y=>zr(y)-.033,(a,b)=>box(a,b,.04,.06));
+    arc(xx,0,D,y=>zr(y)+.007,(a,b)=>box(a,b,.05,.014,'mold'));
+    if(i<xs.length-1){const xm=(x+xs[i+1])/2;arc(xm,.05,D-.05,y=>zr(y)-.023,(a,b)=>box(a,b,.02,.04))}});
+  return L;
+}
+// 스탠드형: 앞 기둥(Ø165.2) 위로 길이 방향 트러스, 그 위로 곡선 큰 보(Ø127)가 뒤 기둥(Ø127)까지, 위로 가로보·밴딩바·지붕재
+function roofTop(L,M,box){const {W,D,zr}=M,NA=Math.max(12,Math.round(D/(M.free&&+S.feave>0?.06:.2)));
+  const arc=(x,y0,y1,zf,fn)=>{for(let i=0;i<NA;i++){const ya=y0+(y1-y0)*i/NA,yb=y0+(y1-y0)*(i+1)/NA;fn([x,ya,zf(ya)],[x,yb,zf(yb)])}};
+  const xs=[0];M.cw.forEach(v=>xs.push(xs[xs.length-1]+v/1000));
+  xs.forEach((x,i)=>{const xx=Math.min(W-.025,Math.max(.025,x));
+    arc(xx,.05,D-.05,y=>zr(y)-.033,(a,b)=>box(a,b,.04,.06));
+    arc(xx,0,D,y=>zr(y)+.007,(a,b)=>box(a,b,.05,.014,'mold'));
+    if(i<xs.length-1){const xm=(x+xs[i+1])/2;arc(xm,.05,D-.05,y=>zr(y)-.023,(a,b)=>box(a,b,.02,.04))}});
+  for(const y of[.025,D-.025]){const h=zr(y)-.035;box([0,y,h],[W,y,h],.05,.1)}
+  return arc}
+function standMembers(M){
+  const {W,D,y1,y2,f1,f2,zr}=M,L=[];
+  const cyl=(a,b,r,m)=>L.push({t:'c',a,b,r,m:m||'steel'}),box=(a,b,w,h,m)=>L.push({t:'b',a,b,w,h,m:m||'steel'});
+  const arc=roofTop(L,M,box);
+  const pz=y=>zr(y)-.0948,gz=y=>zr(y)-.1265-.0635; // 가로보 중심, 큰 보 중심
+  const np=Math.max(2,Math.round((D-.3)/.75)),ps=new Set();for(let i=0;i<=np;i++)ps.add(+(.15+(D-.3)*i/np).toFixed(3));
+  for(const y of ps)cyl([0,y,pz(y)],[W,y,pz(y)],.03175);
+  // 길이 방향 트러스 (앞 기둥 줄)
+  const tt=gz(y1)-.0635-.04,tb=tt-.3,x0=.05,x1=W-.05;
+  if(S.trussL!==false){box([x0,y1,tt],[x1,y1,tt],.08,.08);box([x0,y1,tb],[x1,y1,tb],.08,.08);
+  const n=Math.max(4,2*Math.round((x1-x0)/.7));
+  for(let i=0;i<n;i++){const xa=x0+(x1-x0)*i/n,xb=x0+(x1-x0)*(i+1)/n,up=i>=n/2;cyl([xa,y1,up?tb+.04:tt-.04],[xb,y1,up?tt-.04:tb+.04],.03175)}
+  for(let i=0;i<=n;i++){const x=x0+(x1-x0)*i/n;cyl([x,y1,tb+.04],[x,y1,tt-.04],.03175)}}
+  // 큰 보: 기둥 줄마다 단면 방향 곡선 보
+  const fs=[...new Set([...f1,...f2].map(v=>+v.toFixed(3)))];
+  for(const x of fs)arc(x,.12,D-.06,gz,(a,b)=>cyl(a,b,.0635));
+  // 기둥 + 기둥커버
+  const col=(x,y,top,r,rc,cl)=>{const b=M.base(y),cv=b+Math.min(cl,(top-b)*.68);cyl([x,y,b],[x,y,top],r);cyl([x,y,b],[x,y,cv],rc,'cover');cyl([x,y,cv-.012],[x,y,cv+.012],rc+.006,'trim');cyl([x,y,b],[x,y,b+.025],rc+.006,'trim')};
+  for(const x of f1)col(x,y1,tt,.0826,.1,2.0);
+  for(const x of f2)col(x,y2,gz(y2)-.0635,.0635,.078,1.7);
+  if(M.stairs){const yEnd=D-.2;for(let k=1;M.s0+(k-1)*M.tread<yEnd-.05&&k<=8;k++){const ya=M.s0+(k-1)*M.tread;L.push({t:'s',a:[-.4,ya,(k-1)*M.riser],b:[W+.4,yEnd,k*M.riser],m:'conc'})}}
+  return L;
+}
+function bar(grp,a,b,rad){const d=new THREE.Vector3().subVectors(b,a),L=d.length();if(L<1e-4)return;const m=new THREE.Mesh(T.cyl,T.steel);m.scale.set(rad,L,rad);m.position.copy(a).addScaledVector(d,.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());m.castShadow=true;grp.add(m)}
+function dispose(o){if(!o)return;if(o.parent)o.parent.remove(o);o.traverse(m=>{if(m.geometry&&m.geometry!==T.cyl)m.geometry.dispose();if(m.material&&m.userData.own){if(m.material.map)m.material.map.dispose();m.material.dispose()}})}
+function matFor(id){if(T.mats[id])return T.mats[id];const c=BY[id]||{c:'#fff'};let m;
+  if(c.wood){const t=new THREE.CanvasTexture(tex(c));t.wrapS=t.wrapT=THREE.RepeatWrapping;t.encoding=THREE.sRGBEncoding;m=new THREE.MeshPhysicalMaterial({map:t,roughness:.45,clearcoat:.4,clearcoatRoughness:.3,envMapIntensity:.6,side:THREE.FrontSide})}
+  else if(id[0]==='p')m=new THREE.MeshPhysicalMaterial({color:lin(c.c),roughness:.15,metalness:0,clearcoat:1,transparent:true,opacity:.55,side:THREE.DoubleSide});
+  else m=new THREE.MeshPhysicalMaterial({color:lin(c.c),roughness:.3,metalness:.15,clearcoat:.6,clearcoatRoughness:.22,envMapIntensity:.75,side:THREE.FrontSide});
+  return T.mats[id]=m}
+function netTex(w,h){const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.strokeStyle='rgba(30,30,30,.75)';g.lineWidth=3;g.beginPath();g.moveTo(0,0);g.lineTo(64,64);g.moveTo(64,0);g.lineTo(0,64);g.stroke();
+  const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(w/0.12,h/0.12);return t}
+function buildStruct(){
+  dispose(T.struct);dispose(T.gnd);const M=wt(),{W,D}=M,grp=new THREE.Group(),R=Math.max(W,D);
+  const g0=new THREE.Mesh(new THREE.PlaneGeometry(R*4,R*4),new THREE.MeshStandardMaterial({color:lin('#c9c8c2'),roughness:.95,envMapIntensity:.3}));g0.userData.own=true;g0.receiveShadow=true;g0.rotation.x=-Math.PI/2;g0.visible=!PH.on;T.sc.add(g0);T.gnd=g0;
+  const P=p=>new THREE.Vector3(p[0]-W/2,p[2],p[1]-D/2),X=new THREE.Vector3(1,0,0),Z=new THREE.Vector3(0,0,1),mat={steel:T.steel,trim:T.trim,mold:T.trim,cover:T.cover};
+  for(const m of members()){
+    if(m.t==='s'){const a=P(m.a),b=P(m.b),o=new THREE.Mesh(T.box,T.conc);o.scale.set(Math.abs(b.x-a.x),Math.abs(b.y-a.y),Math.abs(b.z-a.z));o.position.set((a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2);o.castShadow=o.receiveShadow=true;grp.add(o);continue}
+    const a=P(m.a),b=P(m.b),d=new THREE.Vector3().subVectors(b,a),len=d.length();if(len<1e-4)continue;d.normalize();
+    let o;
+    if(m.t==='c'){o=new THREE.Mesh(T.cyl,mat[m.m]);o.scale.set(m.r,len,m.r);o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d)}
+    else{o=new THREE.Mesh(T.box,mat[m.m]);const w0=Math.abs(d.x)>.9?Z:X,h=new THREE.Vector3().crossVectors(d,w0).normalize(),w=new THREE.Vector3().crossVectors(d,h).normalize();
+      o.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(w,d,h));o.scale.set(m.w,len,m.h)}
+    o.position.copy(a).addScaledVector(d,len/2);o.castShadow=true;o.receiveShadow=m.m!=='steel';grp.add(o)}
+  T.model.add(grp);T.struct=grp;T.top=M.zc;placeSun();
+  const key=[W,D,M.zc.toFixed(2)].join();if(key!==T.key){T.key=key;if(PH.on)phDefaults(),applyPH();else fit3D()}
+}
+function fit3D(v){const M=wt(),{W,D,zc}=M,R=Math.max(W,D)+1,t=new THREE.Vector3(0,zc*.5,0);
+  // 스탠드형은 낮은 앞쪽(지붕이 떨어지는 쪽)에서 보는 것이 정면, 옆에서 보면 지붕이 앞으로 기울어진 단면이 보임
+  // 계단형: 도면 입면도처럼 높은 쪽이 왼쪽에 오게 봄
+  const p=M.flow?(v==='top'?[0.001,zc+R*1.7,0.001]:v==='front'?[0,zc*.55,R*1.25]:v==='side'?[R*1.4,zc*.6,0]:[-R*.55,zc+R*.4,R*1.05]):M.step?(v==='top'?[0.001,zc+R*1.7,0.001]:v==='front'?[-R*1.25,zc*.55,0]:v==='side'?[0,zc*.6,R*1.3]:[-R*.8,zc+R*.4,R*.95]):M.stand?(v==='top'?[0.001,zc+R*1.7,-0.001]:v==='front'?[0,zc*.6,-R*1.6]:v==='side'?[R*1.6,zc*.55,0]:[R*.9,zc+R*.45,-R*1.1])
+    :(v==='top'?[0.001,zc+R*1.7,0.001]:v==='front'?[R*1.6,zc*.55,0]:v==='side'?[0,zc*.6,R*1.6]:[R*.95,zc+R*.55,R*1.05]);
+  T.cam.position.set(...p);if(T.ctl){T.ctl.target.copy(t);T.ctl.update()}else T.cam.lookAt(t)}
+function buildRoofStep(){
+  const M=wt(),grp=new THREE.Group(),gap=.012,W=M.W,D=M.D;
+  const xs=[0];M.rh.forEach(v=>xs.push(xs[xs.length-1]+v/1000));
+  const us=[];const k=Math.max(8,Math.ceil(M.uf/.4));for(let i=0;i<=k;i++)us.push(M.uf*i/k);const kc=16;for(let i=1;i<=kc;i++)us.push(M.uf+(M.L-M.uf)*i/kc);
+  M.secs.forEach((s,c)=>{for(let r=0;r<xs.length-1;r++){
+    const x0=xs[r]+gap-W/2,x1=xs[r+1]-gap-W/2,pos=[],uv=[],idx=[];let a=0;
+    us.forEach((u,i)=>{if(i)a+=Math.hypot(u-us[i-1],M.prof(u)-M.prof(us[i-1]));const h=s.zb+M.prof(u),z=s.y0+u-D/2;pos.push(x0,h,z,x1,h,z);uv.push(0,a/2,x1-x0,a/2);if(i){const q=(i-1)*2;idx.push(q,q+2,q+1,q+1,q+2,q+3)}});
+    const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));bg.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));bg.setIndex(idx);bg.computeVertexNormals();
+    const id=S.grid[r][c],m=new THREE.Mesh(bg,matFor(id));m.userData={r,c,top:1};m.castShadow=m.receiveShadow=true;grp.add(m);
+    if(String(id)[0]!=='p'){const u=new THREE.Mesh(bg,T.under);u.userData={r,c};u.receiveShadow=true;grp.add(u)}}});
+  T.model.add(grp);T.roof=grp;
+}
+function buildRoofFlow(){
+  const M=wt(),g=geo(),grp=new THREE.Group(),gap=.012,W=M.W,D=M.D;
+  const xs=[0];g.cw.forEach(v=>xs.push(xs[xs.length-1]+v/1000));const ys=[0];g.rh.forEach(v=>ys.push(ys[ys.length-1]+v/1000));
+  for(let r=0;r<ys.length-1;r++)for(let c=0;c<xs.length-1;c++){
+    const [xa,za]=M.at(xs[c]+gap),[xb,zb]=M.at(xs[c+1]-gap),y0=ys[r]+gap-D/2,y1=ys[r+1]-gap-D/2,L=Math.hypot(xb-xa,zb-za);
+    const pos=[xa-W/2,za,y0,xb-W/2,zb,y0,xa-W/2,za,y1,xb-W/2,zb,y1],uv=[0,0,L,0,0,y1-y0,L,y1-y0];
+    const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));bg.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));bg.setIndex([0,2,1,1,2,3]);bg.computeVertexNormals();
+    const id=S.grid[r][c],m=new THREE.Mesh(bg,matFor(id));m.userData={r,c,top:1};m.castShadow=m.receiveShadow=true;grp.add(m);
+    if(String(id)[0]!=='p'){const u=new THREE.Mesh(bg,T.under);u.userData={r,c};u.receiveShadow=true;grp.add(u)}}
+  T.model.add(grp);T.roof=grp;
+}
+function buildRoof(){
+  if(S.type==='flow'){dispose(T.roof);return buildRoofFlow()}
+  if(S.type==='step'){dispose(T.roof);return buildRoofStep()}
+  dispose(T.roof);const g=geo(),W=g.W/1000,D=g.H/1000,z=prof(),grp=new THREE.Group(),gap=.012;
+  const xs=[0];g.cw.forEach(v=>xs.push(xs[xs.length-1]+v/1000));const ys=[0];g.rh.forEach(v=>ys.push(ys[ys.length-1]+v/1000));
+  for(let r=0;r<ys.length-1;r++)for(let c=0;c<xs.length-1;c++){
+    const x0=xs[c]+gap-W/2,x1=xs[c+1]-gap-W/2,y0=ys[r]+gap,y1=ys[r+1]-gap,k=Math.max(1,Math.ceil((y1-y0)/(S.type==='free'&&+S.feave>0?.06:.4))),sy=[];
+    for(let i=0;i<=k;i++)sy.push(y0+(y1-y0)*i/k);if(D/2>y0&&D/2<y1)sy.push(D/2);sy.sort((a,b)=>a-b);
+    const pos=[],uv=[],idx=[];let s=0;
+    sy.forEach((y,i)=>{if(i)s+=Math.hypot(y-sy[i-1],z(y)-z(sy[i-1]));const h=z(y);pos.push(x0,h,y-D/2,x1,h,y-D/2);uv.push(0,s/2,x1-x0,s/2);if(i){const a=(i-1)*2;idx.push(a,a+2,a+1,a+1,a+2,a+3)}});
+    const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));bg.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));bg.setIndex(idx);bg.computeVertexNormals();
+    const m=new THREE.Mesh(bg,matFor(S.grid[r][c]));m.userData={r,c,top:1};m.castShadow=m.receiveShadow=true;grp.add(m);
+    if(String(S.grid[r][c])[0]!=='p'){const u=new THREE.Mesh(bg,T.under);u.userData={r,c};u.receiveShadow=true;grp.add(u)}}
+  T.model.add(grp);T.roof=grp;
+}
+function sync3D(){if(!T)return;if(D3.s){buildStruct();D3.s=false}if(D3.r){buildRoof();D3.r=false}}
+function loop(){if(!T||!T.loop)return;requestAnimationFrame(loop);if(T.ctl&&!PH.on){T.ctl.autoRotate=T.auto;T.ctl.update()}T.r.render(T.sc,T.cam)}
+// ---- 현장 사진 합성
+const PH={on:false,img:null,tool:'move',tilt:12,h:3,rot:25,s:100,fov:50,sun:140,x:0,z:-15};
+const rad=d=>d*Math.PI/180;
+function placeSun(){if(!T)return;const M=wt(),R=Math.max(M.W,M.D)*(PH.on?PH.s/100:1)+1,t=T.model.position,az=rad(PH.on?PH.sun:35);
+  T.sun.position.set(t.x+Math.cos(az)*R*1.3,R*1.5+M.zc+3,t.z+Math.sin(az)*R*1.3);T.sun.target.position.copy(t);T.sun.target.updateMatrixWorld();
+  const sc=T.sun.shadow.camera;sc.left=sc.bottom=-R-1;sc.right=sc.top=R+1;sc.near=.5;sc.far=R*6+M.zc+5;sc.updateProjectionMatrix()}
+function phDefaults(){const M=wt(),R=Math.max(M.W,M.D);PH.tilt=12;PH.z=-(R*1.9+4);PH.x=0;PH.h=+(Math.min(30,Math.max(.5,-PH.z*Math.tan(rad(PH.tilt))))).toFixed(1);PH.rot=M.stand?205:25;PH.s=100;PH.fov=50;PH.sun=140}
+function setPhotoScene(on){if(!T)return;
+  if(on){T.sc.background=null;if(T.gnd)T.gnd.visible=false;T.catcher.visible=true;if(T.ctl)T.ctl.enabled=false;
+    T.model.position.set(PH.x,0,PH.z);T.model.rotation.set(0,rad(PH.rot),0);T.model.scale.setScalar(PH.s/100);
+    T.cam.fov=PH.fov;T.cam.rotation.order='YXZ';T.cam.position.set(0,PH.h,0);T.cam.rotation.set(-rad(PH.tilt),0,0);T.cam.updateProjectionMatrix()}
+  else{T.sc.background=lin('#dfe9f2');if(T.gnd)T.gnd.visible=true;T.catcher.visible=false;if(T.ctl)T.ctl.enabled=true;
+    T.model.position.set(0,0,0);T.model.rotation.set(0,0,0);T.model.scale.setScalar(1);T.cam.fov=38;T.cam.updateProjectionMatrix()}
+  placeSun()}
+function phOut(){const f=(id,v)=>{$(id).value=v};f('phTilt',PH.tilt);f('phH',PH.h);f('phRot',PH.rot);f('phS',PH.s);f('phFov',PH.fov);f('phSun',PH.sun);
+  $('oTilt').textContent=PH.tilt+'°';$('oH').textContent=PH.h+'m';$('oRot').textContent=PH.rot+'°';$('oS').textContent=PH.s+'%';$('oFov').textContent=PH.fov+'°';$('oSun').textContent=PH.sun+'°'}
+function applyPH(){phOut();setPhotoScene(true)}
+function photoUI(on){const v=$('v3');v.classList.toggle('phon',on);$('view3').classList.toggle('phon',on);
+  if(on){v.style.backgroundImage=`url("${PH.img.src}")`;const ar=PH.img.naturalWidth/PH.img.naturalHeight;v.style.aspectRatio=String(ar);v.style.height='auto';v.style.width=`min(100%, calc(78vh * ${ar.toFixed(4)}))`;v.style.margin='0 auto'}
+  else{v.style.backgroundImage='';v.style.aspectRatio='';v.style.height='';v.style.width='';v.style.margin=''}
+  $('phCard').hidden=!(on&&ST===2);$('tPhoto').textContent=on?'현장 사진 ●':'현장 사진';size3D()}
+async function photoOn(src){const im=new Image();await new Promise((res,rej)=>{im.onload=res;im.onerror=rej;im.src=src});
+  const t=await load3D();if(!t){msg('3D를 불러오지 못해 사진 합성을 할 수 없어요.');return}
+  const first=!PH.img;PH.img=im;PH.on=true;if(first)phDefaults();photoUI(true);sync3D();applyPH();
+  if(innerWidth<980)$('phCard').scrollIntoView({behavior:'smooth',block:'nearest'})}
+function photoOff(){PH.on=false;photoUI(false);setPhotoScene(false);if(T)fit3D()}
+$('tPhoto').onclick=()=>{if(PH.on){$('phCard').scrollIntoView({behavior:'smooth',block:'nearest'});return}$('phFile').click()};
+$('phChange').onclick=()=>$('phFile').click();$('phOff').onclick=photoOff;
+$('phFile').onchange=()=>{const f=$('phFile').files[0];$('phFile').value='';if(!f||!f.type.startsWith('image/'))return;const r=new FileReader();r.onload=()=>photoOn(r.result).catch(()=>{});r.readAsDataURL(f)};
+[['phTilt','tilt'],['phH','h'],['phRot','rot'],['phS','s'],['phFov','fov'],['phSun','sun']].forEach(([id,k])=>$(id).addEventListener('input',()=>{PH[k]=+$(id).value;applyPH()}));
+function phTool(t){PH.tool=t;$('phMove').setAttribute('aria-pressed',t==='move');$('phPaint').setAttribute('aria-pressed',t==='paint')}
+$('phMove').onclick=()=>phTool('move');$('phPaint').onclick=()=>phTool('paint');
+// ---- 그림 뜨기 (PDF용)
+function rshot(w,h){const t=T;t.r.setPixelRatio(1);t.r.setSize(w,h,false);t.cam.aspect=w/h;t.cam.updateProjectionMatrix();t.r.render(t.sc,t.cam);return t.r.domElement}
+const toImg=u=>new Promise(res=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>res(null);im.src=u});
+async function shotSite(){if(!PH.on||!T)return null;sync3D();setPhotoScene(true);const iw=PH.img.naturalWidth,ih=PH.img.naturalHeight,w=Math.min(2400,iw),h=Math.round(w*ih/iw);
+  const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.drawImage(PH.img,0,0,w,h);g.drawImage(rshot(w,h),0,0,w,h);size3D();return toImg(c.toDataURL('image/jpeg',.9))}
+async function shotViews(){const t=await load3D();if(!t)return null;sync3D();const was=PH.on;
+  const cp=t.cam.position.clone(),cq=t.cam.quaternion.clone(),tg=t.ctl?t.ctl.target.clone():null;
+  if(was){PH.on=false;setPhotoScene(false)}
+  const out={};
+  if(was)fit3D('iso');out.big=await toImg(rshot(2000,1250).toDataURL('image/jpeg',.92));
+  for(const v of['top','front','side']){fit3D(v);out[v]=await toImg(rshot(1600,1000).toDataURL('image/jpeg',.9))}
+  t.cam.position.copy(cp);if(tg&&t.ctl){t.ctl.target.copy(tg);t.ctl.update()}t.cam.quaternion.copy(cq);
+  if(was){PH.on=true;setPhotoScene(true)}size3D();return out}
+// 저장
+let DL=null;
+const fname=ext=>`${(S.site||'차양').replace(/[\\/:*?"<>|]/g,'').trim()||'차양'}_색상표.${ext}`;
+function off(fn,k){const c=document.createElement('canvas');c.width=BW*k;c.height=BH*k;fn(c.getContext('2d'),k);return c}
+async function give(name,data){
+  if(DL){try{await DL.save({filename:name,data});msg(name+' 저장 완료');return}catch(e){if(e&&e.code==='declined'){msg('저장을 취소했습니다.');return}}}
+  try{const u=URL.createObjectURL(data instanceof Blob?data:new Blob([data]));const a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);msg(name+' 저장 완료')}
+  catch(e){msg('저장하지 못했어요. 다른 브라우저(크롬·엣지)로 열어 주세요.')}
+}
+$('pdf').onclick=async()=>{
+  msg('PDF 만드는 중…');$('pdf').disabled=true;
+  try{
+    try{await lib('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js')}catch(e){}
+    if(!window.jspdf){msg('PDF 프로그램을 불러오지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.');return}
+    let site=null,views=null;
+    if(S.pdfSite&&PH.on){try{site=await shotSite()}catch(e){}}
+    if(S.pdf3d){try{views=await shotViews()}catch(e){}}
+    const doc=new window.jspdf.jsPDF({orientation:'landscape',unit:'mm',format:'a4'}),pg=(fn,q)=>doc.addImage(off(fn,1.55).toDataURL('image/jpeg',q||.92),'JPEG',0,0,297,210);
+    pg(drawSheet,.93);
+    if(site){doc.addPage();pg((g,k)=>drawPageSite(g,k,site))}
+    if(views&&views.big){doc.addPage();pg((g,k)=>drawPage3(g,k,views))}
+    if(S.pdfDraw&&DW.length){doc.addPage();pg(drawPage2)}
+    await give(fname('pdf'),doc.output('blob'));
+    if(S.pdf3d&&!views)msg('3D 사진 없이 저장했어요 (3D를 불러오지 못함).');
+  }finally{$('pdf').disabled=false}
+};
+$('xlOut').onclick=e=>CX.dl('xlsx',e.currentTarget);$('xlOut2').onclick=e=>CX.dl('xlsx',e.currentTarget);$('dxfOut').onclick=e=>CX.dl('dxf',e.currentTarget);
+$('xlTpl').onclick=async e=>{const b=e.currentTarget;b.disabled=true;try{await CX.dl('xlsx')}finally{b.disabled=false}};
+$('png').onclick=()=>{off(drawSheet,1.55).toBlob(b=>give(fname('png'),b),'image/png')};
+if(window.claude&&window.claude.use)window.claude.use('downloads').then(d=>{DL=d}).catch(()=>{});
+// ---- 엑셀·CAD(DXF) 도면 넣기/내보내기
+const CX=(()=>{
+const XLSX_SRC='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+const TYN={arch:'아치형',stand:'스탠드형',step:'계단형',flow:'계단 일체형',free:'자유형'};
+// 엑셀 항목: [키, 이름, 형식(빈칸=공통), 알아볼 낱말]
+const F=[
+ ['type','구조 형식','',['구조','형식','type']],
+ ['site','현장명','',['현장','site']],
+ ['W','길이','arch stand free step',['길이','length','늘어서는']],
+ ['H','단면 폭','',['단면 폭','단면폭','아치 폭','폭','width','구간 길이']],
+ ['pw','지붕재 폭','',['지붕재 폭','지붕재폭','패널 폭']],
+ ['split','지붕재 분할','arch stand free flow',['분할']],
+ ['eave','기둥 높이','arch',['기둥 높이','기둥높이']],
+ ['crown','기둥 위~지붕 꼭대기','arch',['꼭대기','crown']],
+ ['roofR','지붕 곡률 R','arch',['곡률','R값']],
+ ['colIn','지붕 끝~기둥 중심','arch',['기둥 중심','colin']],
+ ['hF','앞쪽 지붕 높이','stand',['앞쪽 지붕 높이','앞쪽 높이','앞 높이']],
+ ['rise','뒤쪽까지 올라가는 높이','stand',['올라가는','rise']],
+ ['y1','지붕 앞끝~앞 기둥','stand',['앞 기둥','앞기둥']],
+ ['y2','지붕 앞끝~뒤 기둥','stand',['뒤 기둥','뒤기둥']],
+ ['frames','기둥 줄 위치 (길이 방향, 쉼표)','arch stand',['기둥 줄 위치','앞 기둥 위치','기둥 위치']],
+ ['frames2','뒤 기둥 위치 (쉼표)','stand',['뒤 기둥 위치']],
+ ['fhF','지붕 앞 끝 높이','free',['앞 끝 높이']],
+ ['fhB','지붕 뒤 끝 높이','free',['뒤 끝 높이']],
+ ['fyp','가장 높은 곳 위치','free',['높은 곳 위치']],
+ ['fhp','가장 높은 곳 높이','free',['높은 곳 높이']],
+ ['fseg','지붕 구간 (위쪽 끝부터, 경사 구간은 \'경사\')','flow',['지붕 구간']],
+ ['flH','지붕 높이 (맨 위 계단참에서)','flow',['지붕 높이 (맨','지붕높이(맨']],
+ ['flAng','계단 경사 각도 (°)','flow',['경사 각도','각도']],
+ ['flRows','기둥 줄 수 (1 또는 2)','flow',['기둥 줄 수']],
+ ['flPy','기둥 줄 위치 (지붕 옆 끝에서)','flow',['옆 끝에서']],
+ ['fpos','기둥 위치 (지붕을 따라 잰 거리, 쉼표)','flow',['지붕을 따라 잰']],
+ ['stN','구간 수','step',['구간 수','구간수']],
+ ['stP','구간 간격 (다음 구간 시작까지)','step',['구간 간격']],
+ ['stD','구간마다 내려가는 높이','step',['내려가는 높이','단차']],
+ ['stHc','맨 위 구간 지붕 뒤 끝 높이','step',['맨 위 구간 지붕','맨위 구간 지붕']],
+ ['stFall','지붕 기울기 (곡선 시작까지 내려감)','step',['기울기']],
+ ['stR','앞 곡선 처마 반지름','step',['곡선 처마','처마 반지름']],
+ ['stY1','뒤 끝~뒤 기둥','step',['뒤 끝~뒤 기둥','뒤끝~뒤기둥']],
+ ['stY2','뒤 끝~앞 기둥','step',['뒤 끝~앞 기둥','뒤끝~앞기둥']]];
+const STEPN={W:'지붕재가 늘어서는 폭',H:'한 구간 길이'},FLOWN={H:'폭 (평면도 지붕 폭)'};
+const TEXTK=['type','site','split','frames','frames2','fseg','fpos','flRows'];
+const DESC={W:'지붕재가 늘어서는 방향 (mm)',H:'단면도 지붕 끝~끝 (mm)',pw:'최대 1000',split:'단면 방향으로 나눈 길이, 쉼표 (예: 3000 또는 1500,1500)',type:'아치형 / 스탠드형 / 계단형 / 자유형',frames:'한쪽 끝부터 잰 위치, 쉼표 (비우면 자동)'};
+const num=v=>{if(typeof v==='number')return v;const m=String(v??'').replace(/,/g,'').match(/-?\d+(\.\d+)?/);return m?+m[0]:NaN};
+const nm=s=>String(s||'').replace(/\s+/g,'').toLowerCase();
+const colorId=v=>{const t=nm(v);if(!t)return null;const c=ALL.find(c=>nm(c.n)===t||nm(c.l)===t||c.id===t)||ALL.find(c=>t.length>=2&&(nm(c.n).includes(t)||t.includes(nm(c.n))));return c?c.id:null};
+const XL=async()=>{try{await lib(XLSX_SRC)}catch(e){}if(!window.XLSX)throw new Error('엑셀 기능을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.');return window.XLSX};
+
+// ===== 엑셀 내보내기 (양식 겸용)
+async function toXlsx(){
+  const X=await XL(),wb=X.utils.book_new(),ty=S.type||'arch';
+  const rows=[['항목','값','설명'],...F.filter(f=>!f[2]||f[2].split(' ').includes(ty)).map(([k,n])=>[(ty==='step'&&STEPN[k])||(ty==='flow'&&FLOWN[k])||n,k==='type'?TYN[ty]:TEXTK.includes(k)?String(S[k]??''):+S[k]||0,DESC[k]||(TEXTK.includes(k)?'':'mm')]),
+    [],['※ 값을 고친 뒤 이 파일을 색상표의 "도면 파일 선택"에 넣으면 그 치수로 3D가 만들어져요. 단위 mm.']];
+  const s1=X.utils.aoa_to_sheet(rows);s1['!cols']=[{wch:30},{wch:28},{wch:46}];X.utils.book_append_sheet(wb,s1,'치수');
+  const {cw,rh}=geo();
+  const g=[[ty==='step'?'지붕재 줄 \\ 구간':'지붕재 줄 \\ 장',...cw.map((_,i)=>i+1)],['폭(mm)',...cw.map(v=>Math.round(v))],...S.grid.map((row,r)=>[`${r+1}줄 (${Math.round(rh[r])})`,...row.map(id=>BY[id]?BY[id].n:'')]),
+    [],['※ 칸마다 색 이름(노랑색, 주황색, HD블루, 목재무늬1, PC 갈색…)을 적으면 그대로 칠해져요.']];
+  const s2=X.utils.aoa_to_sheet(g);s2['!cols']=[{wch:16},...cw.map(()=>({wch:9}))];X.utils.book_append_sheet(wb,s2,'색상 배치');
+  const q=[['색상','칸 수','면적(m²)'],...usedList().map(u=>[u.c.n,u.n,+u.a.toFixed(2)])];
+  q.push(['합계',q.slice(1).reduce((a,r)=>a+r[1],0),+q.slice(1).reduce((a,r)=>a+r[2],0).toFixed(2)]);
+  const s3=X.utils.aoa_to_sheet(q);s3['!cols']=[{wch:14},{wch:8},{wch:10}];X.utils.book_append_sheet(wb,s3,'색상별 수량');
+  const s4=X.utils.aoa_to_sheet([['사용할 수 있는 색 이름'],...ALL.map(c=>[c.n])]);s4['!cols']=[{wch:22}];X.utils.book_append_sheet(wb,s4,'색 이름');
+  return new Blob([X.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+// ===== 엑셀 읽기
+async function fromXlsx(buf){
+  const X=await XL(),wb=X.read(buf,{type:'array'}),got=[],put={};let grid=null;
+  for(const sn of wb.SheetNames){
+    const rows=X.utils.sheet_to_json(wb.Sheets[sn],{header:1,blankrows:false,defval:''});
+    if(/색상\s*배치|배치|color/i.test(sn)){grid=rows.filter(r=>/^\d+\s*줄/.test(String(r[0]))||(String(r[0]).trim()&&!/^(지붕재|폭|※)/.test(String(r[0]))&&r.slice(1).some(colorId))).map(r=>r.slice(1).map(colorId));continue}
+    if(/수량|색 이름/.test(sn))continue;
+    for(const r of rows){const key=nm(r[0]);if(!key||key.startsWith('※')||key==='항목')continue;
+      // 긴 낱말부터 비교 (예: '뒤 기둥 위치'가 '뒤 기둥'보다 먼저)
+      const cand=F.flatMap(f=>f[3].map(w=>[f,nm(w)])).filter(([,w])=>key.includes(w)).sort((a,b)=>b[1].length-a[1].length);
+      const f=cand.find(([f])=>!(f[0] in put));if(!f)continue;const k=f[0][0],v=r[1];
+      if(k==='type'){const t=/일체|flow/i.test(v)?'flow':/계단|step/i.test(v)?'step':/스탠드|stand/i.test(v)?'stand':/자유|free/i.test(v)?'free':/아치|arch/i.test(v)?'arch':null;if(t)put.type=t;continue}
+      if(TEXTK.includes(k)){if(String(v).trim()!==''){put[k]=String(v).trim();}continue}
+      let n=num(v);if(!(n>=0))continue;const u=nm(r[2]);if(u==='m')n*=1000;else if(u==='cm')n*=10;put[k]=n}
+  }
+  if(put.W>0&&put.W<200){['W','H','eave','crown','roofR','colIn','hF','rise','y1','y2','fhF','fhB','fyp','fhp','stP','stD','stHc','stFall','stR','stY1','stY2','flH','flPy'].forEach(k=>{if(put[k]!=null)put[k]*=1000});got.push('m 단위로 보여 mm로 바꿈')}
+  return{put,grid};
+}
+
+// ===== DXF 읽기
+function dxfText(buf){const u8=new Uint8Array(buf),h=String.fromCharCode(...u8.slice(0,6));
+  if(h.startsWith('AC10'))throw new Error('DWG 파일은 바로 못 읽어요. AutoCAD에서 [다른 이름으로 저장 → 파일 유형: DXF]로 저장해서 넣어 주세요.');
+  if(h.startsWith('Autode'))throw new Error('이진(Binary) DXF예요. ASCII DXF로 저장해서 넣어 주세요.');
+  let t=new TextDecoder('utf-8').decode(u8);if(t.includes(String.fromCharCode(0xFFFD)))t=new TextDecoder('euc-kr').decode(u8);return t}
+function dxfParse(text){
+  const L=text.split(/\r?\n/),P=[];for(let i=0;i+1<L.length;i+=2)P.push([parseInt(L[i],10),L[i+1].replace(/\s+$/,'')]);
+  let units=0,sec='',blk=null,cur=null,poly=null;const blocks={},ents=[];
+  const flush=()=>{if(!cur)return;const to=blk?blk.ents:ents;
+    if(cur.type==='VERTEX'&&poly)poly.pts.push([cur.x,cur.y]);else if(cur.type==='POLYLINE'){poly=cur;cur.pts=[]}else if(cur.type==='SEQEND'){if(poly)to.push(poly);poly=null}else to.push(cur);cur=null};
+  for(let i=0;i<P.length;i++){const [c,v]=P[i];
+    if(c===0){flush();if(v==='SECTION'){sec=((P[i+1]||[])[1]||'').trim();continue}if(v==='ENDSEC'){sec='';continue}
+      if(sec==='BLOCKS'&&v==='BLOCK'){blk={ents:[],name:'',bx:0,by:0};continue}if(sec==='BLOCKS'&&v==='ENDBLK'){if(blk)blocks[blk.name]=blk;blk=null;continue}
+      if(sec==='ENTITIES'||sec==='BLOCKS')cur={type:v,layer:'',x:0,y:0,pts:[],closed:false,t:'',sx:1,sy:1,rot:0};continue}
+    if(sec==='HEADER'&&c===9&&v.trim()==='$INSUNITS'){units=+(P[i+1]||[])[1];continue}
+    if(blk&&!cur){if(c===2)blk.name=v.trim();else if(c===10)blk.bx=+v;else if(c===20)blk.by=+v;continue}if(!cur)continue;
+    switch(c){case 8:cur.layer=v;break;case 2:cur.block=v.trim();break;
+      case 1:cur.t+=v;break;case 3:if(cur.type==='MTEXT')cur.t=v+cur.t;break;
+      case 10:if(cur.type==='LWPOLYLINE')cur.pts.push([+v,0]);else cur.x=+v;break;
+      case 20:if(cur.type==='LWPOLYLINE'&&cur.pts.length)cur.pts[cur.pts.length-1][1]=+v;else cur.y=+v;break;
+      case 11:cur.x2=+v;break;case 21:cur.y2=+v;break;case 13:cur.x3=+v;break;case 23:cur.y3=+v;break;case 14:cur.x4=+v;break;case 24:cur.y4=+v;break;
+      case 40:cur.r=+v;break;case 41:cur.sx=+v;break;case 42:cur.meas=+v;cur.sy=+v;break;
+      case 50:cur.rot=+v;cur.a0=+v;break;case 51:cur.a1=+v;break;case 70:cur.flag=+v;cur.closed=(+v&1)===1;break}}
+  flush();return{units,blocks,ents}}
+// AutoCAD 글자 정리: \U+XXXX, %%c(Ø), MTEXT 서식
+const dxfStr=s=>String(s||'').replace(/\\U\+([0-9a-f]{4})/gi,(_,h)=>String.fromCharCode(parseInt(h,16))).replace(/%%[cC]/g,'Ø').replace(/%%[dD]/g,'°').replace(/%%[pP]/g,'±').replace(/%%%/g,'%')
+  .replace(/\\P/g,' ').replace(/\\[ACcFfHhQTWp][^;]*;/g,'').replace(/\\[LlOoKk]/g,'').replace(/\\S([^;]*);/g,'$1').replace(/[{}]/g,'').replace(/\\\\/g,'\\').trim();
+// DXF 한 장 → 도면 글자(치수 포함) + 그림
+function dxfDrawing(text,clip){
+  const PR=typeof text==='string'?dxfParse(text):text,{units,blocks,ents}=PR,k=units===6?1000:units===5?10:1;
+  const T=[],V=[],S2=[],TX=[];
+  const fmtM=m=>{const v=m*k;return Math.abs(v-Math.round(v))<0.05?String(Math.round(v)):String(+v.toFixed(1))};
+  // 블록 끼워 넣기(INSERT)는 위치·배율·회전을 적용해 펼침 (2단계까지)
+  const walk=(list,tf,depth,noText)=>{for(const e of list){
+    const P=(x,y)=>tf(x,y);
+    if(e.type==='LINE')S2.push([...P(e.x,e.y),...P(e.x2,e.y2)]);
+    else if((e.type==='LWPOLYLINE'||e.type==='POLYLINE')&&e.pts.length>1){const q=e.pts.map(p=>P(p[0],p[1]));for(let i=0;i<q.length-1;i++)S2.push([...q[i],...q[i+1]]);if(e.closed)S2.push([...q[q.length-1],...q[0]])}
+    else if(e.type==='CIRCLE'||e.type==='ARC'){const a0=e.type==='ARC'?e.a0*Math.PI/180:0,a1=e.type==='ARC'?e.a1*Math.PI/180:Math.PI*2,sw=((a1-a0)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)||Math.PI*2,n=24;
+      for(let i=0;i<n;i++){const t0=a0+sw*i/n,t1=a0+sw*(i+1)/n;S2.push([...P(e.x+e.r*Math.cos(t0),e.y+e.r*Math.sin(t0)),...P(e.x+e.r*Math.cos(t1),e.y+e.r*Math.sin(t1))])}}
+    else if(e.type==='TEXT'||e.type==='MTEXT'||e.type==='ATTRIB'){const s=dxfStr(e.t);if(!s)continue;const q=P(e.x,e.y);if(noText){TX.push([...q,s,e.r||2.5,e.rot||0]);continue}const r=((e.rot||0)%180+180)%180;T.push({s,x:q[0],y:q[1],v:r>45&&r<135});TX.push([...q,s,e.r||2.5,e.rot||0])}
+    else if(e.type==='DIMENSION'){
+      const typ=(e.flag||0)&7,ra=(e.rot||0)*Math.PI/180,dl=e.x3!=null&&e.x4!=null?(typ===1?Math.hypot(e.x4-e.x3,e.y4-e.y3):Math.abs((e.x4-e.x3)*Math.cos(ra)+(e.y4-e.y3)*Math.sin(ra))):null;
+      const mv=e.meas!=null&&isFinite(e.meas)?e.meas:dl,m=mv!=null&&mv>0?fmtM(mv):'',ov=dxfStr(e.t),s=!ov||ov==='<>'?m:ov.replace('<>',m);if(s&&s!==' '){const q=P(e.x2??e.x,e.y2??e.y),ti={s,x:q[0],y:q[1],v:false};T.push(ti);
+        const dx=Math.abs((e.x4??0)-(e.x3??0)),dy=Math.abs((e.y4??0)-(e.y3??0)),r=((e.rot||0)%180+180)%180;
+        if(typ===0&&r>45&&r<135||typ===1&&dy>dx)ti.v=true}
+      const b=blocks[e.block];if(b&&depth<3)walk(b.ents,tf,depth+1,!!s)}   // 치수 블록은 도면 좌표 그대로
+    else if(e.type==='INSERT'&&depth<3){const b=blocks[e.block];if(!b)continue;const c=Math.cos((e.rot||0)*Math.PI/180),sn=Math.sin((e.rot||0)*Math.PI/180),sx=e.sx||1,sy=e.sy||sx;
+      walk(b.ents,(x,y)=>{const u=(x-b.bx)*sx,v=(y-b.by)*sy;return tf(e.x+u*c-v*sn,e.y+u*sn+v*c)},depth+1,noText)}}};
+  walk(ents,(x,y)=>[x,y],0);
+  // 한 파일에 도면이 여러 장(도면 틀이 여러 개)이면 틀마다 나눔 — 틀 = 가로:세로 ≈ 1.41 닫힌 사각형, 다른 틀 안에 든 것은 뺌
+  let sheets=[];
+  if(!clip){const rs=ents.filter(e=>(e.type==='LWPOLYLINE'||e.type==='POLYLINE')&&e.pts.length>=4&&e.pts.length<=5).map(e=>{const xs=e.pts.map(p=>p[0]),ys=e.pts.map(p=>p[1]);return{x0:Math.min(...xs),x1:Math.max(...xs),y0:Math.min(...ys),y1:Math.max(...ys)}})
+      .filter(r=>{const w=r.x1-r.x0,h=r.y1-r.y0;return h>0&&w/h>1.33&&w/h<1.5});
+    const inR=(r,x,y)=>x>=r.x0&&x<=r.x1&&y>=r.y0&&y<=r.y1,inside=(a,b)=>a!==b&&a.x0>=b.x0&&a.x1<=b.x1&&a.y0>=b.y0&&a.y1<=b.y1;
+    sheets=rs.filter(r=>!rs.some(o=>inside(r,o))&&T.filter(t=>inR(r,t.x,t.y)).length>=3).map(r=>{const tt=T.filter(t=>inR(r,t.x,t.y)),code=tt.map(t=>t.s.match(/([A-Za-z]+-)?W[IT]{1,2}\s*-?\s*\d{3}[A-Z]?/)).find(Boolean);
+      return{...r,label:code?code[0].replace(/\s+/g,''):'',n:tt.length}});
+    const big=Math.max(0,...sheets.map(r=>(r.x1-r.x0)));sheets=sheets.filter(r=>r.x1-r.x0>big*.05);
+    sheets.sort((a,b)=>b.y1-a.y1||a.x0-b.x0);sheets.forEach((r,i)=>{if(!r.label)r.label='도면 '+(i+1)})}
+  if(clip){const inC=(x,y)=>x>=clip.x0&&x<=clip.x1&&y>=clip.y0&&y<=clip.y1;
+    const keepS=S2.filter(q=>inC(q[0],q[1])&&inC(q[2],q[3])),keepT=T.filter(t=>inC(t.x,t.y)),keepX=TX.filter(t=>inC(t[0],t[1]));
+    S2.length=0;S2.push(...keepS);T.length=0;T.push(...keepT);TX.length=0;TX.push(...keepX)}
+  let src=null;
+  if(S2.length){
+    const xs=S2.flatMap(s=>[s[0],s[2]]).sort((a,b)=>a-b),ys=S2.flatMap(s=>[s[1],s[3]]).sort((a,b)=>a-b);
+    const q=(a,p)=>a[Math.floor((a.length-1)*p)],x0=q(xs,.001),x1=q(xs,.999),y0=q(ys,.001),y1=q(ys,.999),w=Math.max(1e-6,x1-x0),h=Math.max(1e-6,y1-y0);
+    const s=2320/Math.max(w,h),c=document.createElement('canvas');c.width=Math.round(w*s+80);c.height=Math.round(h*s+80);
+    const g=c.getContext('2d'),X=x=>40+(x-x0)*s,Y=y=>c.height-40-(y-y0)*s;g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.strokeStyle='#1d242c';g.lineWidth=1.4;g.beginPath();
+    S2.forEach(([a,b,cx,d])=>{g.moveTo(X(a),Y(b));g.lineTo(X(cx),Y(d))});g.stroke();
+    g.fillStyle='#1d242c';g.textBaseline='alphabetic';
+    TX.forEach(([x,y,t,hh,rot])=>{const px=Math.max(9,hh*s);if(px>200)return;g.save();g.translate(X(x),Y(y));g.rotate(-rot*Math.PI/180);g.font=`${px}px "Noto Sans KR", sans-serif`;g.fillText(t,0,0);g.restore()});
+    src=c.toDataURL('image/png')}
+  if(!src){const c=document.createElement('canvas');c.width=400;c.height=300;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,400,300);src=c.toDataURL('image/png')}
+  const items=T.filter(t=>/^\d[\d,]*$/.test(t.s)).map(t=>({s:t.s.replace(/,/g,''),x:t.x,y:-t.y}));
+  return{stairs:hasStairs(S2),text:T.map(t=>t.s).join(' '),vtext:T.filter(t=>t.v).map(t=>t.s).join(' '),src,lines:S2.length,items,sheets,parsed:PR}}
+
+// 도면 선에 계단(가로 디딤 - 세로 챌면이 번갈아 이어진 단)이 그려졌는지
+function hasStairs(S2){if(S2.length<20)return false;let mx=0;for(const q of S2)mx=Math.max(mx,Math.abs(q[2]-q[0]),Math.abs(q[3]-q[1]));const tol=mx*.0015||1,key=(x,y)=>Math.round(x/tol)+','+Math.round(y/tol);
+  const H=new Map(),V=new Map(),add=(m,k,e)=>{const a=m.get(k)||[];a.push(e);m.set(k,a)};
+  for(const q of S2){const dx=Math.abs(q[2]-q[0]),dy=Math.abs(q[3]-q[1]);
+    if(dy<=tol&&dx>tol*3&&dx<mx*.08){add(H,key(q[0],q[1]),{x:q[2],y:q[3],l:dx});add(H,key(q[2],q[3]),{x:q[0],y:q[1],l:dx})}
+    else if(dx<=tol&&dy>tol*3&&dy<mx*.08){add(V,key(q[0],q[1]),{x:q[2],y:q[3],l:dy});add(V,key(q[2],q[3]),{x:q[0],y:q[1],l:dy})}}
+  // 디딤(가로)-챌면(세로)이 같은 방향으로 5단 넘게 이어지면 계단
+  for(const [k,hs] of H)for(const h0 of hs){const [kx,ky]=k.split(',').map(Number);let x=kx*tol,y=ky*tol,sx=Math.sign(x-h0.x),sy=0,lh=h0.l,lv=0,n=0;
+    for(let step=0;step<40;step++){const vs=(V.get(key(x,y))||[]).filter(v=>lh/v.l>=.9&&lh/v.l<=4&&(!lv||Math.abs(v.l-lv)<=lv*.35)&&(!sy||Math.sign(v.y-y)===sy));if(!vs.length)break;const v=vs[0];sy=Math.sign(v.y-y);lv=v.l;x=v.x;y=v.y;
+      const hs2=(H.get(key(x,y))||[]).filter(h=>Math.sign(h.x-x)===sx&&Math.abs(h.l-lh)<=lh*.35);if(!hs2.length)break;x=hs2[0].x;y=hs2[0].y;n++}
+    if(n>=5)return true}
+  return false}
+// ===== 엑셀 속 도면(EMF 벡터 그림) 읽기 — 글자(치수)와 선을 꺼냄
+function emfDrawing(u8){const dv=new DataView(u8.buffer,u8.byteOffset,u8.byteLength),T=[],S2=[],fonts={};let o=0,cx=0,cy=0,esc=0;
+  const p16=(p,n)=>{const a=[];for(let i=0;i<n;i++)a.push([dv.getInt16(p+i*4,true),dv.getInt16(p+i*4+2,true)]);return a},p32=(p,n)=>{const a=[];for(let i=0;i<n;i++)a.push([dv.getInt32(p+i*8,true),dv.getInt32(p+i*8+4,true)]);return a};
+  const seg=a=>{for(let i=0;i<a.length-1;i++)S2.push([...a[i],...a[i+1]])};
+  while(o+8<=u8.length){const ty=dv.getUint32(o,true),sz=dv.getUint32(o+4,true);if(sz<8||o+sz>u8.length)break;
+    try{switch(ty){
+      case 84:{const x=dv.getInt32(o+36,true),y=dv.getInt32(o+40,true),n=dv.getUint32(o+44,true),off=dv.getUint32(o+48,true);let t='';for(let i=0;i<n&&i<500;i++)t+=String.fromCharCode(dv.getUint16(o+off+i*2,true));t=t.replace(/\u0000/g,'').trim();if(t)T.push({x,y,s:t,esc});break}
+      case 82:fonts[dv.getUint32(o+8,true)]=dv.getInt32(o+20,true);break;
+      case 37:{const ih=dv.getUint32(o+8,true);if(ih in fonts)esc=fonts[ih];break}
+      case 27:cx=dv.getInt32(o+8,true);cy=dv.getInt32(o+12,true);break;
+      case 54:{const x=dv.getInt32(o+8,true),y=dv.getInt32(o+12,true);S2.push([cx,cy,x,y]);cx=x;cy=y;break}
+      case 86:case 87:case 89:{const n=dv.getUint32(o+24,true),a=p16(o+28,n);if(ty===89)a.unshift([cx,cy]);seg(ty===86?[...a,a[0]]:a);if(ty===89&&a.length){cx=a[a.length-1][0];cy=a[a.length-1][1]}break}
+      case 3:case 4:case 6:{const n=dv.getUint32(o+24,true),a=p32(o+28,n);if(ty===6)a.unshift([cx,cy]);seg(ty===3?[...a,a[0]]:a);break}
+      case 7:case 90:case 91:{const np=dv.getUint32(o+24,true),cnt=[];for(let i=0;i<np;i++)cnt.push(dv.getUint32(o+32+i*4,true));let q=o+32+np*4;for(const c of cnt){const a=ty===7?p32(q,c):p16(q,c);seg(ty===91?[...a,a[0]]:a);q+=c*(ty===7?8:4)}break}
+    }}catch(e){}
+    o+=sz}
+  const vert=t=>{const a=((t.esc/10)%180+180)%180;return a>45&&a<135};
+  let src=null;
+  if(S2.length){const xs=S2.flatMap(q=>[q[0],q[2]]).sort((a,b)=>a-b),ys=S2.flatMap(q=>[q[1],q[3]]).sort((a,b)=>a-b),qt=(a,p)=>a[Math.floor((a.length-1)*p)];
+    const x0=qt(xs,.002),x1=qt(xs,.998),y0=qt(ys,.002),y1=qt(ys,.998),w=Math.max(1,x1-x0),h=Math.max(1,y1-y0),k=2000/Math.max(w,h),c=document.createElement('canvas');c.width=Math.round(w*k+60);c.height=Math.round(h*k+60);
+    const g=c.getContext('2d'),X=x=>30+(x-x0)*k,Y=y=>30+(y-y0)*k;g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.strokeStyle='#1d242c';g.lineWidth=1.2;g.beginPath();S2.forEach(q=>{g.moveTo(X(q[0]),Y(q[1]));g.lineTo(X(q[2]),Y(q[3]))});g.stroke();
+    g.fillStyle='#0a7d2c';g.font='bold 22px "Noto Sans KR", sans-serif';T.forEach(t=>{g.save();g.translate(X(t.x),Y(t.y)+18);g.rotate(-(t.esc/10)*Math.PI/180);g.fillText(t.s,0,0);g.restore()});src=c.toDataURL('image/png')}
+  return{stairs:hasStairs(S2),text:T.map(t=>t.s).join(' '),vtext:T.filter(vert).map(t=>t.s).join(' '),src,items:T.filter(t=>/^\d[\d,]*$/.test(t.s)).map(t=>({s:t.s.replace(/,/g,''),x:t.x,y:t.y})),n:T.length}}
+const inflate=async u8=>{try{const ds=new DecompressionStream('deflate'),w=ds.writable.getWriter();w.write(u8);w.close();return new Uint8Array(await new Response(ds.readable).arrayBuffer())}catch(e){return null}};
+// 엑셀 파일 안의 그림(도면) 꺼내기 — .xls: 보이는 시트에 놓인 그림만, .xlsx: xl/media
+async function xlsDrawings(buf){
+  const X=await XL(),u8=new Uint8Array(buf),out=[];let cfb;try{cfb=X.CFB.read(u8,{type:'array'})}catch(e){return out}
+  const files=cfb.FileIndex||[];
+  const media=files.filter(e=>/(^|\/)xl\/media\/[^/]+\.(emf|png|jpe?g)$/i.test(e.name)||/\.(emf|png|jpe?g)$/i.test(e.name)&&/media/i.test((cfb.FullPaths||[])[files.indexOf(e)]||''));
+  if(media.length){for(const e of media){const ext=e.name.split('.').pop().toLowerCase();out.push({sheet:e.name,kind:ext==='emf'?'emf':'img',mime:ext==='png'?'image/png':'image/jpeg',data:new Uint8Array(e.content)})}return out}
+  const wbE=files.find(e=>/^(Workbook|Book)$/i.test(e.name));if(!wbE)return out;
+  const d=new Uint8Array(wbE.content),dv=new DataView(d.buffer,d.byteOffset,d.byteLength),recs=[];
+  for(let i=0;i+4<=d.length;){const t=dv.getUint16(i,true),l=dv.getUint16(i+2,true);recs.push({o:i,t,b:d.subarray(i+4,i+4+l)});i+=4+l}
+  const cat=a=>{const n=a.reduce((s,x)=>s+x.length,0),r=new Uint8Array(n);let p=0;for(const x of a){r.set(x,p);p+=x.length}return r};
+  let grp=[],inG=false;for(const r of recs){if(r.t===0xEB){inG=true;grp.push(r.b)}else if(r.t===0x3C&&inG)grp.push(r.b);else inG=false}
+  const g=cat(grp),gv=new DataView(g.buffer),blips=[];
+  const walk=(o,end)=>{while(o+8<=end){const vi=gv.getUint16(o,true),ty=gv.getUint16(o+2,true),len=gv.getUint32(o+4,true),s0=o+8;
+    if(ty===0xF001)walk(s0,Math.min(end,s0+len));else if(ty===0xF000)walk(s0,Math.min(end,s0+len));
+    else if(ty===0xF007){const b=s0+36;if(b+8<=end){const bvi=gv.getUint16(b,true),bty=gv.getUint16(b+2,true),blen=gv.getUint32(b+4,true),bs=b+8,inst=bvi>>4;
+      if(bty===0xF01A||bty===0xF01B){const h=bs+((inst&1)?32:16),csz=gv.getUint32(h+28,true),comp=g[h+32];blips.push({kind:bty===0xF01A?'emf':'wmf',comp,data:g.subarray(h+34,h+34+csz)})}
+      else if(bty===0xF01D||bty===0xF01E||bty===0xF01F){const body=g.subarray(bs,bs+blen);let k=-1;for(let j=0;j<80&&j<body.length-3;j++){if(body[j]===0x89&&body[j+1]===0x50||body[j]===0xFF&&body[j+1]===0xD8){k=j;break}}blips.push(k<0?{kind:'none'}:{kind:'img',mime:body[k]===0x89?'image/png':'image/jpeg',data:body.subarray(k)})}
+      else blips.push({kind:'none'})}else blips.push({kind:'none'})}
+    else if(ty===0xF006||ty===0xF00B||ty===0xF11E){}
+    o=s0+len}};
+  walk(0,g.length);
+  // 시트 목록(BOUNDSHEET) → 보이는 시트의 그림 번호(pib)
+  for(const r of recs.filter(r=>r.t===0x85)){const b=r.b,pos=b[0]|b[1]<<8|b[2]<<16|b[3]<<24,hid=b[4],cc=b[6],uni=b[7]&1;
+    const name=uni?String.fromCharCode(...Array.from({length:cc},(_,i)=>b[8+i*2]|b[9+i*2]<<8)):String.fromCharCode(...b.subarray(8,8+cc));if(hid)continue;
+    const k=recs.findIndex(x=>x.o===pos);if(k<0)continue;const parts=[];for(let j=k+1;j<recs.length&&recs[j].t!==0x0A;j++)if(recs[j].t===0xEC)parts.push(recs[j].b);
+    const m=cat(parts),mv=new DataView(m.buffer),seen=new Set();
+    for(let q=0;q+8<=m.length;q++){if(mv.getUint16(q+2,true)!==0xF00B||(mv.getUint16(q,true)&15)!==3)continue;const n=mv.getUint16(q,true)>>4,len=mv.getUint32(q+4,true);if(n>200||len<n*6||q+8+n*6>m.length)continue;
+      for(let z=0;z<n;z++){const id=mv.getUint16(q+8+z*6,true),v=mv.getUint32(q+10+z*6,true);if((id&0x3fff)===0x104&&!seen.has(v)){seen.add(v);const bl=blips[v-1];if(bl&&bl.kind!=='none'&&bl.kind!=='wmf')out.push({sheet:name,...bl})}}}}
+  for(const o2 of out)if(o2.kind==='emf'&&o2.comp===0){const z=await inflate(o2.data);if(z)o2.data=z}
+  return out}
+// DWG → DXF (LibreDWG 웹 버전, 처음 한 번 약 11MB 내려받음)
+const DWGJS='https://cdn.jsdelivr.net/npm/@mlightcad/libredwg-web@0.8.8/wasm/';let DWGM=null;
+async function dwgToDxf(buf){
+  if(!DWGM){ovMsg('DWG를 읽는 프로그램을 내려받는 중이에요. 처음 한 번은 1분쯤 걸릴 수 있어요(약 11MB).');
+    try{const mod=await import(DWGJS+'libredwg-web.js');let bin=null;
+      // 색상표 페이지에 같이 올린 파일을 먼저 씀(바깥 주소로 받는 것이 막힌 곳이 있음), 안 되면 CDN에서 받음
+      try{const r=await fetch(new URL('dwg/libredwg-web.wasm',document.baseURI));if(r.ok)bin=await r.arrayBuffer()}catch(e){bin=null}
+      DWGM=await mod.default(bin?{wasmBinary:bin}:{locateFile:f=>DWGJS+f})}catch(e){DWGM=null;throw new Error('DWG를 읽는 프로그램을 불러오지 못했어요(인터넷 연결 확인). AutoCAD에서 [다른 이름으로 저장 → DXF]로 저장해서 넣어도 돼요.')}}
+  ovMsg('DWG 도면을 DXF로 바꾸는 중이에요…');await new Promise(r=>setTimeout(r,30));
+  const m=DWGM;let out=null;try{m.FS.writeFile('in.dwg',new Uint8Array(buf));m.dwg_write_dxf('in.dwg','out.dxf');out=m.FS.readFile('out.dxf')}catch(e){}
+  try{m.FS.unlink('in.dwg')}catch(e){}try{m.FS.unlink('out.dxf')}catch(e){}
+  if(!out||!out.length)throw new Error('이 DWG 파일을 읽지 못했어요. AutoCAD에서 [다른 이름으로 저장 → DXF]로 저장해서 넣어 주세요.');
+  let t=new TextDecoder('utf-8').decode(out);if(t.includes(String.fromCharCode(0xFFFD)))t=new TextDecoder('euc-kr').decode(out);return t}
+// ===== DXF 쓰기 (AutoCAD R12, 단위 mm)
+const uE=s=>[...String(s)].map(ch=>ch.charCodeAt(0)>126?'\\U+'+ch.charCodeAt(0).toString(16).toUpperCase().padStart(4,'0'):ch).join('');
+function toDxf(){
+  const M=wt(),g=geo(),e=[],p=(...a)=>{for(let i=0;i<a.length;i+=2)e.push(a[i],typeof a[i+1]==='number'?+a[i+1].toFixed(3):a[i+1])};
+  const line=(l,x1,y1,x2,y2)=>p(0,'LINE',8,l,10,x1,20,y1,30,0,11,x2,21,y2,31,0);
+  const circ=(l,x,y,r)=>p(0,'CIRCLE',8,l,10,x,20,y,30,0,40,r);
+  const pl=(l,pts,cl)=>{p(0,'POLYLINE',8,l,66,1,10,0,20,0,30,0,70,cl?1:0);pts.forEach(([x,y])=>p(0,'VERTEX',8,l,10,x,20,y,30,0));p(0,'SEQEND',8,l)};
+  const txt=(l,x,y,h,s,mid,rot)=>{p(0,'TEXT',8,l,10,x,20,y,30,0,40,h,1,uE(s),7,'KOR');if(rot)p(50,rot);if(mid)p(72,1,11,x,21,y,31,0)};
+  const dimH=(x1,x2,y,s,h)=>{line('DIM',x1,y,x2,y);[x1,x2].forEach(x=>{line('DIM',x,y-120,x,y+120);line('DIM',x-70,y-70,x+70,y+70)});txt('DIM',(x1+x2)/2,y+80,h,s,1)};
+  const dimV=(x,y1,y2,s,h)=>{line('DIM',x,y1,x,y2);[y1,y2].forEach(y=>{line('DIM',x-120,y,x+120,y);line('DIM',x-70,y-70,x+70,y+70)});txt('DIM',x-80,(y1+y2)/2,h,s,1,90)};
+  const W=g.W,D=g.H,TX=Math.max(180,Math.round(Math.max(W,D)/45));
+  // 평면도: x = 길이(0~W), y = 단면 방향(앞 끝 0 ~ D, 아래가 앞)
+  pl('ROOF',[[0,0],[W,0],[W,D],[0,D]],1);
+  const xs=[0];g.cw.forEach(v=>xs.push(xs[xs.length-1]+v));const ys=[0];g.rh.forEach(v=>ys.push(ys[ys.length-1]+v));
+  xs.slice(1,-1).forEach(x=>line('PANEL',x,0,x,D));ys.slice(1,-1).forEach(y=>line('PANEL',0,y,W,y));
+  // 칸마다 색 이름
+  const th=Math.min(TX*.8,Math.min(...g.cw)*.32);
+  for(let r=0;r<ys.length-1;r++)for(let c=0;c<xs.length-1;c++){const id=S.grid[r]&&S.grid[r][c],col=BY[id];if(!col)continue;txt('COLOR',(xs[c]+xs[c+1])/2+th*.35,(ys[r]+ys[r+1])/2,th,col.n,1,90)}
+  // 기둥
+  const cols=[];
+  if(M.free)M.rows.forEach(rw=>rw.fr.forEach(x=>cols.push([x,rw.y,rw.rad])));
+  else if(M.stand){M.f1.forEach(x=>cols.push([x,M.y1,.0826]));M.f2.forEach(x=>cols.push([x,M.y2,.0635]))}
+  else if(M.flow)M.posts.forEach(sv=>M.rows.forEach(y=>cols.push([sv,y,.0508])));
+  else if(M.step)M.secs.forEach((s,c)=>M.posts(c).forEach(u=>[.15,M.W-.15].forEach(y=>cols.push([c*M.L+u,y,.0508]))));
+  else M.fr.forEach(x=>[M.ci,M.D-M.ci].forEach(y=>cols.push([x,y,.0826])));
+  cols.forEach(([x,y,r])=>circ('COLUMN',x*1000,y*1000,r*1000));
+  dimH(0,W,-TX*3,M.flow?`${Math.round(W)} (지붕 펼친 길이)`:M.step?`${Math.round(M.L*1000)} × ${M.n}구간`:String(Math.round(W)),TX);
+  if(M.step)for(let c=1;c<M.n;c++)line('ROOF',c*M.L*1000,-TX*.5,c*M.L*1000,D+TX*.5);
+  const fx=[...new Set(cols.map(c=>Math.round(c[0]*1000)))].sort((a,b)=>a-b);
+  if(fx.length&&!M.step&&!M.flow){const ch=[0,...fx,W];for(let i=0;i<ch.length-1;i++)if(ch[i+1]-ch[i]>1)dimH(ch[i],ch[i+1],-TX*1.4,String(ch[i+1]-ch[i]),TX*.7)}
+  dimV(-TX*3,0,D,String(Math.round(D)),TX);
+  const fy=[...new Set(cols.map(c=>Math.round(c[1]*1000)))].sort((a,b)=>a-b);
+  if(fy.length&&!M.step&&!M.flow){const ch=[0,...fy,D];for(let i=0;i<ch.length-1;i++)if(ch[i+1]-ch[i]>1)dimV(-TX*1.4,ch[i],ch[i+1],String(ch[i+1]-ch[i]),TX*.7)}
+  txt('TEXT',W/2,D+TX*1.6,TX*1.4,'평면도 (색상 배치)  PLAN',1);txt('TEXT',W/2,-TX*4.8,TX*.8,'↓ 지붕 앞 끝',1);
+  // 단면도: 평면도 오른쪽, 가로 = 앞 끝부터 거리, 세로 = 높이
+  const sx=W+TX*9,zr=y=>M.zr(y/1000)*1000,N=60;
+  if(M.flow){// 입면도: 꺾이는 지붕 하나, 기둥, 계단
+    const f=v=>v*1000,E=f(M.W);line('GROUND',sx-TX*2,0,sx+E+TX*2,0);
+    if(M.stairs)pl('GROUND',Array.from({length:81},(_,i)=>{const x=M.W*i/80;return[sx+f(x),f(M.ground(x))]}),0);
+    pl('ROOF',[[sx,f(M.top)],...M.segs.map(q=>[sx+f(q.x1),f(M.top+q.z1)])],0);
+    M.segs.forEach(q=>{const [x,z]=M.at((q.s0+q.s1)/2);txt('DIM',sx+f(x),f(z)+TX*.8,TX*.7,String(Math.round(q.L*1000))+(q.slope?' (경사)':''),1)});
+    M.posts.forEach(sv=>{const [x,z]=M.at(sv),b=f(M.ground(x)),top=f(z)-240;line('COLUMN',sx+f(x)-51,b,sx+f(x)-51,top);line('COLUMN',sx+f(x)+51,b,sx+f(x)+51,top)});
+    txt('TEXT',sx+E/2,f(M.zc)+TX*3,TX*1.4,'입면도  ELEVATION',1);
+  }else if(M.step){// 입면도: 구간마다 지붕·기둥, 계단 바닥
+    const E=M.D*1000,f=v=>v*1000;line('GROUND',sx-TX*2,0,sx+E+TX*2,0);
+    if(M.stairs)pl('GROUND',Array.from({length:41},(_,i)=>{const y=(M.D+.4)*i/40-.2;return[sx+f(y),f(M.ground(y))]}),0);
+    M.secs.forEach((s,c)=>{pl('ROOF',Array.from({length:N+1},(_,i)=>{const u=M.L*i/N;return[sx+f(s.y0+u),f(s.zb+M.prof(u))]}),0);
+      for(const u of M.posts(c)){const y=f(s.y0+u),b=f(M.ground(s.y0+u)),top=f(s.zb+M.prof(u))-240;line('COLUMN',sx+y-51,b,sx+y-51,top);line('COLUMN',sx+y+51,b,sx+y+51,top);txt('DIM',sx+y+TX*.5,b+(top-b)/2,TX*.5,String(Math.round(top+240-b)),0,90)}
+      dimH(sx+f(s.y0),sx+f(s.y0+M.L),f(s.zb)+TX*(1.2+(c%2)*1.2),String(Math.round(M.L*1000)),TX*.6)});
+    txt('TEXT',sx+E/2,f(M.zc)+TX*4,TX*1.4,'입면도  ELEVATION',1);
+  }else{
+  line('GROUND',sx-TX*2,0,sx+D+TX*2,0);
+  pl('ROOF',Array.from({length:N+1},(_,i)=>{const y=D*i/N;return[sx+y,zr(y)]}),0);
+  const sec=M.free?M.rows.map(r=>[r.y,r.base]):M.stand?[[M.y1,M.base?M.base(M.y1):0],[M.y2,M.base?M.base(M.y2):0]]:[[M.ci,0],[M.D-M.ci,0]];
+  sec.forEach(([y,b])=>{const ym=y*1000,top=zr(ym)-190,bm=(b||0)*1000;line('COLUMN',sx+ym-80,bm,sx+ym-80,top);line('COLUMN',sx+ym+80,bm,sx+ym+80,top);txt('DIM',sx+ym+TX*.5,bm+(top-bm)/2,TX*.6,String(Math.round(top+190-bm)),0,90)});
+  if(M.stairs){for(let s=1;s<=(M.sn||8);s++){const ya=(M.s0+(s-1)*M.tread)*1000;if(ya>D-200)break;const yb=Math.min(D-200,ya+M.tread*1000),z=s*M.riser*1000;pl('GROUND',[[sx+ya,z-M.riser*1000],[sx+ya,z],[sx+yb,z]],0)}}
+  dimH(sx,sx+D,-TX*1.6,String(Math.round(D)),TX*.8);
+  txt('DIM',sx-TX*.3,zr(0)+TX*.4,TX*.7,String(Math.round(zr(0))),0);txt('DIM',sx+D-TX*2,zr(D)+TX*.4,TX*.7,String(Math.round(zr(D))),0);
+  const zt=M.zc*1000;txt('DIM',sx+D/2,zt+TX*1.2,TX*.7,'최고 '+Math.round(zt),1);
+  txt('TEXT',sx+D/2,zt+TX*3,TX*1.4,'단면도  SECTION',1);
+  }
+  // 표제·색상 수량
+  const tx=sx,ty=-TX*4;let ln=0;const T=(s,k)=>txt('TEXT',tx,ty-(ln++)*TX*1.6,TX*(k||.8),s);
+  T((S.site?S.site+' · ':'')+'WITHTECH 차양 색상표',1.1);T(spec(),.6);T('단위 mm · 개략 도면 (시공은 구조계산서 기준)',.6);ln++;
+  T('사용 색상',.9);usedList().forEach(u=>T(`${u.c.n}  ${u.n}칸  ${u.a.toFixed(1)}m²`,.7));
+  const LAY=[['ROOF',7],['PANEL',8],['COLOR',2],['COLUMN',1],['DIM',3],['TEXT',7],['GROUND',9]];
+  const H=['0','SECTION','2','HEADER','9','$ACADVER','1','AC1009','0','ENDSEC','0','SECTION','2','TABLES',
+    '0','TABLE','2','LTYPE','70','1','0','LTYPE','2','CONTINUOUS','70','0','3','Solid line','72','65','73','0','40','0.0','0','ENDTAB',
+    '0','TABLE','2','LAYER','70',String(LAY.length+1),'0','LAYER','2','0','70','0','62','7','6','CONTINUOUS',...LAY.flatMap(([n,c])=>['0','LAYER','2',n,'70','0','62',String(c),'6','CONTINUOUS']),'0','ENDTAB',
+    '0','TABLE','2','STYLE','70','2','0','STYLE','2','STANDARD','70','0','40','0.0','41','1.0','50','0.0','71','0','42','2.5','3','txt','4','',
+    '0','STYLE','2','KOR','70','0','40','0.0','41','1.0','50','0.0','71','0','42','2.5','3','malgun.ttf','4','','0','ENDTAB','0','ENDSEC','0','SECTION','2','ENTITIES'];
+  return[...H,...e.map(String),'0','ENDSEC','0','EOF'].join('\r\n')+'\r\n';
+}
+
+// ===== 파일 넣기 (엑셀·DXF) → 치수 적용
+function apply(put,grid,note){
+  const ty=put.type||S.type||'arch';if(put.type&&put.type!==S.type)Object.assign(S,DEF[ty]);
+  Object.assign(S,put,{type:ty,trussManual:false});S.pw=Math.min(1000,+S.pw||1000);
+  if(put.H&&put.split==null)S.split=String(S.H);
+  S.ready=true;S.grid=null;UNDO.length=0;fitGrid();
+  if(grid&&grid.length){S.grid=S.grid.map((row,r)=>row.map((id,c)=>(grid[r]&&grid[r][c])||(grid[grid.length-1]&&grid[grid.length-1][c])||id))}
+  S.note=note;setInputs();all();$('recNote').textContent=note;$('recNote').hidden=false;$('dims').open=true;stage(2)}
+async function importFile(f){
+  const ext=(f.name.split('.').pop()||'').toLowerCase();
+  if(ST!==1)stage(1);$('ov').classList.remove('idle');$('ovT').textContent=f.name+' 읽는 중…';ovMsg(ext==='dxf'||ext==='dwg'?'CAD 도면에서 지붕 외곽과 기둥을 찾고 있어요.':'엑셀에서 치수를 읽고 있어요.');
+  try{
+    const buf=await f.arrayBuffer();
+    if(ext==='dxf'||ext==='dwg'){
+      const head=String.fromCharCode(...new Uint8Array(buf.slice(0,6)));
+      const text=head.startsWith('AC10')?await dwgToDxf(buf):dxfText(buf);
+      ovMsg('도면 안의 글자와 치수를 찾는 중이에요…');await new Promise(r=>setTimeout(r,20));
+      const d=dxfDrawing(text);
+      if(!d.text.trim()&&!d.src){ovState();$('ovT').textContent='CAD 도면이 비어 있어요';ovMsg('모형(Model) 공간에 그려진 도면인지 확인해 주세요.');return}
+      if(DW.length>=3){ovState();ovMsg('도면은 3장까지 넣을 수 있어요. 하나를 빼고 넣어 주세요.');return}
+      if(d.sheets.length>=2)return pickSheet(f.name,d);
+      await addDrawing(f.name,d);
+    }else{
+      const {put,grid}=await fromXlsx(buf),n=Object.keys(put).length;
+      if(!n&&!grid){
+        // 치수표가 없으면 견적서·도면 엑셀로 보고 시트에 붙은 도면 그림을 꺼냄
+        const all0=await xlsDrawings(buf),hasE=all0.some(p=>p.kind==='emf'),pics=all0.filter(p=>p.kind==='emf'||p.kind==='img'&&(!hasE||/도면|평면|입면|단면|정면|측면|dwg|cad/i.test(p.sheet)));let added=0;
+        for(const p of pics){if(DW.length>=3)break;
+          if(p.kind==='emf'){const d=emfDrawing(p.data);if(d.n<3)continue;await addDrawing(`${f.name} · ${p.sheet}`,d,true);added++}
+          else{const url=URL.createObjectURL(new Blob([p.data],{type:p.mime})),im=await new Promise(res=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src=url});if(!im||im.width<900)continue;
+            const c=document.createElement('canvas');c.width=im.width;c.height=im.height;c.getContext('2d').drawImage(im,0,0);DW.push({name:`${f.name} · ${p.sheet}`,src:c.toDataURL('image/jpeg',.9),text:'',img:im});added++}}
+        if(added){renderFiles();await recognize();return}ovState();$('ovT').textContent='엑셀에서 치수를 찾지 못했어요';ovMsg('"엑셀 양식 받기"로 받은 양식처럼 A열에 항목, B열에 값(mm)을 적어 주세요.');return}
+      const names=Object.keys(put).map(k=>(F.find(f=>f[0]===k)||[,k])[1]);
+      apply(put,grid,`엑셀(${f.name})에서 ${names.length}개 항목을 읽었어요: ${names.join(', ')}${grid?' + 색상 배치':''}. 다르면 아래에서 고치면 3D에 바로 반영돼요.`);
+    }
+  }catch(e){ovState();$('ovT').textContent='파일을 읽지 못했어요';ovMsg(e.message||'파일 형식을 확인해 주세요.')}
+}
+async function addDrawing(name,d,quiet){
+  const img=d.src?await new Promise(res=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>res(null);im.src=d.src}):null;
+  DW.push({name,src:d.src||'',text:d.text||' ',vtext:d.vtext,items:d.items,stairs:d.stairs,img,cad:1});renderFiles();if(!quiet)await recognize()}
+// 한 파일에 도면이 여러 장 → 어느 도면으로 만들지 고름
+function pickSheet(name,d){ovState();$('ovGo').hidden=true;$('ovT').textContent=`이 파일에 도면이 ${d.sheets.length}장 들어 있어요`;ovMsg('3D로 만들 도면을 골라 주세요. (도면 틀 오른쪽 아래 품목명 기준)');
+  const box=document.createElement('div');box.id='ovPick';box.className='row';box.style.cssText='flex-wrap:wrap;justify-content:center;gap:8px;margin:10px 0;max-height:220px;overflow:auto';
+  d.sheets.slice(0,60).forEach((sh,i)=>{const b=document.createElement('button');b.className='btn';b.type='button';b.textContent=sh.label+(d.sheets.filter(x=>x.label===sh.label).length>1?` (${d.sheets.filter((x,j)=>x.label===sh.label&&j<=i).length})`:'');
+    b.onclick=async()=>{box.remove();$('ov').classList.remove('idle');$('ovT').textContent=sh.label+' 읽는 중…';await new Promise(r=>setTimeout(r,20));const d2=dxfDrawing(d.parsed,sh);await addDrawing(`${name} · ${sh.label}`,d2)};box.appendChild(b)});
+  $('ovP').after(box)}
+const isCad=f=>/\.(xlsx|xls|csv|dxf|dwg)$/i.test(f.name);
+const base=()=>(S.site||'차양').replace(/[\\/:*?"<>|]/g,'').trim()||'차양';
+async function dl(kind,btn){if(btn)btn.disabled=true;msg(kind==='dxf'?'CAD 도면 만드는 중…':'엑셀 만드는 중…');
+  try{if(kind==='dxf')await give(base()+'_색상표_도면.dxf',new Blob([toDxf()],{type:'application/dxf'}));else await give(base()+'_색상표.xlsx',await toXlsx())}
+  catch(e){msg(e.message||'파일을 만들지 못했어요.')}finally{if(btn)btn.disabled=false}}
+return{isCad,importFile,dl,toDxf,fromXlsx,dxfDrawing,emfDrawing,xlsDrawings};
+})();
+
+// ---- 끌어다 놓기: 화면 어디에 놓아도 도면으로 받음
+{let dn=0;const hasF=e=>e.dataTransfer&&[...(e.dataTransfer.types||[])].includes('Files');const off=()=>{dn=0;document.body.classList.remove('dragging')};
+  addEventListener('dragenter',e=>{if(!hasF(e))return;e.preventDefault();dn++;document.body.classList.add('dragging')});
+  addEventListener('dragover',e=>{if(!hasF(e))return;e.preventDefault();e.dataTransfer.dropEffect='copy'});
+  addEventListener('dragleave',e=>{if(!hasF(e))return;if(--dn<=0)off()});
+  addEventListener('drop',e=>{if(!hasF(e))return;e.preventDefault();off();const fs=[...e.dataTransfer.files];if(!fs.length)return;
+    const ok=fs.filter(f=>/\.(pdf|jpe?g|png|gif|webp|bmp|xlsx|xls|csv|dxf|dwg)$/i.test(f.name)||/^image\//.test(f.type)||f.type==='application/pdf');
+    if(!ok.length){if(ST!==1)stage(1);ovState();ovMsg('PDF·그림·엑셀(xlsx)·CAD(dxf) 파일만 넣을 수 있어요.');return}
+    if(e.target.closest&&e.target.closest('#phCard,#v3.phon')&&ok.every(f=>/^image\//.test(f.type))&&PH.on){const r=new FileReader();r.onload=()=>photoOn(r.result).catch(()=>{});r.readAsDataURL(ok[0]);return}
+    addFiles(ok)});
+  addEventListener('dragend',off)}
+setInputs();setMode(S.mode);renderSw();renderChips();renderFiles();all();
+if(S.note){$('recNote').textContent=S.note;$('recNote').hidden=false}
+stage(S.ready?2:1);
+lib(THREEJS[0]).catch(()=>{});
+Promise.all([document.fonts.load('46px Michroma'),document.fonts.load('26px "Noto Sans KR"','갈색샴페인'),document.fonts.load('700 22px "Noto Sans KR"','0123')]).then(draw,draw);
+}
+</script>
+</body>
+</html>

@@ -116,6 +116,7 @@ h3{font-size:18px;font-weight:700}
 .figs ul{list-style:none;margin:0;padding:22px 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
 .figs li{border-left:3px solid var(--blue);padding-left:14px}
 .figs b{display:block;font-size:clamp(24px,3.4vw,34px);font-weight:900;line-height:1.1;white-space:nowrap;font-variant-numeric:tabular-nums}
+.figs b.long{font-size:clamp(20px,2.4vw,30px);white-space:normal}
 .figs span{font-size:14px;color:var(--muted)}
 
 /* features */
@@ -243,7 +244,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:space-betw
   .dl div{flex-direction:column;gap:2px}
   .dl dd{text-align:left}
   .cbox div{flex-wrap:wrap}
-  .figs b{font-size:22px}
+  .figs b{font-size:22px}.figs b.long{font-size:20px}
 }
 /* 폰을 가로로 눕혔을 때: 3D 화면이 화면 높이를 넘지 않게 */
 @media(orientation:landscape) and (max-height:540px){
@@ -331,9 +332,9 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:space-betw
   <div class="wrap">
     <ul>
       <li><b>32.3 × 20m</b><span>지붕 크기</span></li>
-      <li><b>6.0m</b><span>기둥 높이</span></li>
+      <li><b>7.0m</b><span>기둥 높이</span></li>
       <li><b>45곳</b><span>학교·기관 시공 실적</span></li>
-      <li><b>STS-304</b><span>구조 전 부재</span></li>
+      <li><b class="long">All-stainless steel</b><span>구조 전 부재</span></li>
     </ul>
   </div>
 </section>
@@ -346,7 +347,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:space-betw
       <article>
         <span class="tag">구조</span>
         <h3>기둥부터 트러스까지 스테인리스</h3>
-        <p>기둥 Ø216.3×5T, 곡선 트러스 □130×130, 가로보 Ø63.5까지 구조 부재 전부를 STS-304로 만들었습니다. 기둥과 트러스는 Ø101.6 브레이스로 한 번 더 잡아 줍니다.</p>
+        <p>기둥 Ø216.3×5T, 곡선 트러스 □130×130, 가로보 Ø63.5까지 구조 부재 전부를 All-stainless steel로 만들었습니다. 기둥과 트러스는 Ø101.6 브레이스로 한 번 더 잡아 줍니다.</p>
       </article>
       <article>
         <span class="tag">지붕재</span>
@@ -435,7 +436,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:space-betw
           <div><dt>지붕 외곽</dt><dd>32,320 × 20,000</dd></div>
           <div><dt>기둥 간격</dt><dd>5,000~5,900 (긴 변 6개씩)</dd></div>
           <div><dt>기둥 열 간격</dt><dd>17,600 (처마 1,200)</dd></div>
-          <div><dt>기둥 높이</dt><dd>6,000</dd></div>
+          <div><dt>기둥 높이</dt><dd>7,000</dd></div>
           <div><dt>아치 라이즈</dt><dd>2,500</dd></div>
           <div><dt>솟을지붕</dt><dd>폭 5,800 · 600 띄움</dd></div>
           <div><dt>트러스 춤</dt><dd>약 790</dd></div>
@@ -574,15 +575,15 @@ if (matchMedia('(pointer: coarse)').matches) document.documentElement.classList.
 {
 const parts = [
   ['지붕재', '준불연 경량알루미늄 복합시트', 'THK 3.0'],
-  ['밴딩바', 'STS-304', '□40×60×THK 1.1'],
-  ['간살', 'STS-304', '□20×40×THK 1.1'],
-  ['가로보', 'STS-304', 'Ø63.5×THK 1.5'],
-  ['지붕처마', 'STS-304', '디자인 각관 THK 1.0 또는 □50×50×THK 1.1'],
-  ['기둥보(1)', 'STS-304', '□130×130×THK 2.0'],
-  ['기둥보(2)', 'STS-304', 'Ø76.3×THK 1.1'],
-  ['기둥보(3)', 'STS-304', '□130×130×THK 2.0'],
-  ['기둥보(4)', 'STS-304', 'Ø76.3×THK 1.1'],
-  ['기둥', 'STS-304', 'Ø216.3×THK 5.0'],
+  ['밴딩바', 'All-stainless steel', '□40×60×THK 1.1'],
+  ['간살', 'All-stainless steel', '□20×40×THK 1.1'],
+  ['가로보', 'All-stainless steel', 'Ø63.5×THK 1.5'],
+  ['지붕처마', 'All-stainless steel', '디자인 각관 THK 1.0 또는 □50×50×THK 1.1'],
+  ['기둥보(1)', 'All-stainless steel', '□130×130×THK 2.0'],
+  ['기둥보(2)', 'All-stainless steel', 'Ø76.3×THK 1.1'],
+  ['기둥보(3)', 'All-stainless steel', '□130×130×THK 2.0'],
+  ['기둥보(4)', 'All-stainless steel', 'Ø76.3×THK 1.1'],
+  ['기둥', 'All-stainless steel', 'Ø216.3×THK 5.0'],
 ];
 document.getElementById('parts').innerHTML = parts.map((p, i) =>
   `<tr><td class="n">${i + 1}</td><td data-l="분류"><b>${p[0]}</b></td><td data-l="재질">${p[1]}</td><td data-l="규격" class="${p[2].length < 20 ? 'sz' : ''}">${p[2]}</td></tr>`).join('');
@@ -665,12 +666,12 @@ scene.add(sun);
 
 // ===== 도면 치수 (m) — 최신 구조계산서(SMA-2026-169) 평면도·단면도 기준. x: 길이 32.32m, z: 폭 20m, y: 높이
 const HX = 16.16, HZ = 10;                 // 지붕 외곽 32,320 × 20,000
-const COL_Z = 8.8, COL_H = 6.0;            // 기둥 열 간격 17,600 (양쪽 처마 1,200), 기둥 높이 6,000
+const COL_Z = 8.8, COL_H = 7.0;            // 기둥 열 간격 17,600 (양쪽 처마 1,200), 기둥 높이 7,000
 // 기둥 간격: 처마 1,960 + 5,800 + 5,900 + 5,900 + 5,800 + 5,000 + 처마 1,960 (긴 변 6개씩)
 const COLX = [1.96, 7.76, 13.66, 19.56, 25.36, 30.36].map(v => +(v - HX).toFixed(3));
 const TRUSSX = []; COLX.forEach((x, i) => { TRUSSX.push(x); if (i < COLX.length - 1) TRUSSX.push(+((x + COLX[i + 1]) / 2).toFixed(3)); }); // 기둥 + 기둥 사이 중간 트러스
 const RISE = 2.5;                          // 라이즈 2,500
-const R = (HZ * HZ + RISE * RISE) / (2 * RISE), TOP = COL_H + 0.79 + (R - Math.sqrt(R * R - COL_Z * COL_Z));   // 기둥 위 트러스 하현 = 6,000
+const R = (HZ * HZ + RISE * RISE) / (2 * RISE), TOP = COL_H + 0.79 + (R - Math.sqrt(R * R - COL_Z * COL_Z));   // 기둥 위 트러스 하현 = 기둥 높이 7,000
 const yT = z => TOP - (R - Math.sqrt(R * R - z * z));
 const depth = z => 0.79;   // 곡선 트러스 춤 일정: 상·하현이 같은 R (단면도 기준, 기둥까지 평행)
 const yB = z => yT(z) - depth(z);
@@ -680,7 +681,7 @@ const yRT = z => RTOP - (RR - Math.sqrt(RR * RR - z * z));
 // 솟을지붕 링 띠: 가운데 춤 약 320, 연결기둥 위치 약 230, 양 끝에서 위 곡선과 만나는 렌즈 모양 (단면도 실측)
 const depthR = z => Math.max(0.02, 0.32 * Math.sqrt(Math.max(0, 1 - (z / RW) ** 2)));
 const yRB = z => yRT(z) - depthR(z);
-const FX = 15.5, FZ = 8.5, NET_H = 6.0;    // 코트 바닥판: 기둥 안쪽
+const FX = 15.5, FZ = 8.5, NET_H = 7.0;    // 코트 바닥판: 기둥 안쪽
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
 // ===== materials
@@ -1071,12 +1072,12 @@ dimGroup.visible = false;
 
 // ===== views (세로 화면에서는 더 멀리)
 const views = {
-  all: [V(19.5, 1.5, 16.5), V(-3, 7.3, -2)],    // 사람 눈높이에서 올려다보기
-  front: [V(27, 1.5, 0), V(0, 6.6, 0)],
-  side: [V(4, 1.5, 21), V(-1, 7, 0)],
+  all: [V(19.5, 1.5, 16.5), V(-3, 8.3, -2)],    // 사람 눈높이에서 올려다보기
+  front: [V(27, 1.5, 0), V(0, 7.6, 0)],
+  side: [V(4, 1.5, 21), V(-1, 8, 0)],
   top: [V(0, 58, 9), V(0, 0, 0)],
-  inside: [V(10, 1.6, 5), V(-13, 5.2, 0)],
-  up: [V(8.5, 0.45, 7), V(0, 8.8, 0)],
+  inside: [V(10, 1.6, 5), V(-13, 6.2, 0)],
+  up: [V(8.5, 0.45, 7), V(0, 9.8, 0)],
 };
 const fit = (p, t, name) => {   // 세로 화면: 위에서 보기만 물러나고, 나머지는 화각을 넓혀서 해결
   const k = name === 'top' ? Math.min(2.1, Math.max(1, 1.5 / camera.aspect)) : 1;

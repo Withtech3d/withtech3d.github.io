@@ -542,7 +542,7 @@ async function readFile(f){
     let text='',vtext='';const ang=[],nums=[];for(let p=1;p<=Math.min(doc.numPages,5);p++){try{const tc=await (await doc.getPage(p)).getTextContent();const it=tc.items.filter(i=>i.str&&i.str.trim());text+=' \n '+it.map(i=>i.str).join(' ');
       if(p===1){const an=i=>Math.atan2(i.transform[1],i.transform[0])*180/Math.PI,hist={};it.forEach(i=>{if(i.transform){const k=Math.round(an(i)/5)*5;hist[k]=(hist[k]||0)+1}});const m=+(Object.entries(hist).sort((a,b)=>b[1]-a[1])[0]||[0])[0],mr=m*Math.PI/180;
         it.forEach(i=>{const t=i.str.trim();if(!i.transform||!/^\d{1,3}(,\d{3})+$|^\d+$/.test(t))return;let d=an(i)-m;while(d>90)d-=180;while(d<=-90)d+=180;const v=+t.replace(/,/g,''),x=i.transform[4]*Math.cos(mr)+i.transform[5]*Math.sin(mr);nums.push({v,x,d});if(Math.abs(d)>8&&Math.abs(d)<82)ang.push({v,a:+d.toFixed(1),x})})}const isV=i=>i.transform&&Math.abs(i.transform[1])>Math.abs(i.transform[0]),rot=it.filter(isV).length>it.length/2;vtext+=' '+it.filter(i=>i.transform&&isV(i)!==rot).map(i=>i.str).join(' ')}catch(e){}}
-    let circ=[],segs=[],scale=null;try{const pg1=await doc.getPage(1),vt=pg1.getViewport({scale:1}).transform,ol=await pg1.getOperatorList(),O=P.OPS,st=[];let m=[1,0,0,1,0,0];
+    let circ=[],segs=[],scale=null,dims=[];try{const pg1=await doc.getPage(1),vt=pg1.getViewport({scale:1}).transform,ol=await pg1.getOperatorList(),O=P.OPS,st=[];let m=[1,0,0,1,0,0];
       const mul=(a,b)=>[a[0]*b[0]+a[2]*b[1],a[1]*b[0]+a[3]*b[1],a[0]*b[2]+a[2]*b[3],a[1]*b[2]+a[3]*b[3],a[0]*b[4]+a[2]*b[5]+a[4],a[1]*b[4]+a[3]*b[5]+a[5]];
       for(let i=0;i<ol.fnArray.length&&circ.length<400;i++){const fn=ol.fnArray[i],a=ol.argsArray[i];if(fn===O.save)st.push(m);else if(fn===O.restore)m=st.pop()||m;else if(fn===O.transform)m=mul(m,a);
         else if(fn===O.constructPath&&a[0].filter(o=>o===O.curveTo).length>=2){const c=a[1],M=mul(vt,m),xs=[],ys=[];for(let k=0;k+1<c.length;k+=2){xs.push(M[0]*c[k]+M[2]*c[k+1]+M[4]);ys.push(M[1]*c[k]+M[3]*c[k+1]+M[5])}
@@ -553,12 +553,12 @@ async function readFile(f){
       const tc1=await pg1.getTextContent(),est=[];for(const i of tc1.items){const t=(i.str||'').trim();if(!i.transform||!/^\d{1,3}(,\d{3})+$|^\d+$/.test(t))continue;const v=+t.replace(/,/g,'');if(v<500||v>60000)continue;
         const [a0,b0,,,e,f0]=i.transform,fs=Math.hypot(a0,b0),ux=a0/fs,uy=b0/fs,cxu=e+ux*(i.width||0)/2-uy*fs*.35,cyu=f0+uy*(i.width||0)/2+ux*fs*.35,P0=[vt[0]*cxu+vt[2]*cyu+vt[4],vt[1]*cxu+vt[3]*cyu+vt[5]],dv=[vt[0]*ux+vt[2]*uy,vt[1]*ux+vt[3]*uy];
         let bl=null;for(const g of segs){const dx=g[2]-g[0],dy=g[3]-g[1],L=Math.hypot(dx,dy);if(L<fs*2)continue;if(Math.abs(dx/L*dv[1]-dy/L*dv[0])>.05)continue;const px=P0[0]-g[0],py=P0[1]-g[1],al=(px*dx+py*dy)/L,pd=Math.abs(px*dy-py*dx)/L;if(al<0||al>L||pd>fs*3)continue;if(!bl||pd<bl.pd)bl={pd,L}}
-        if(bl)est.push(v/bl.L)}
+        dims.push({v,x:P0[0],y:P0[1],a:Math.atan2(-dv[1],dv[0])*180/Math.PI});if(bl)est.push(v/bl.L)}
       if(est.length>=2){est.sort((a,b)=>a-b);const md=est[est.length>>1],ok=est.filter(e=>Math.abs(e/md-1)<.04);if(ok.length>=2)scale=ok.reduce((a,b)=>a+b,0)/ok.length}
-    }catch(e){circ=[];scale=null}
+    }catch(e){circ=[];scale=null;dims=[]}
     const pg=await doc.getPage(1),v0=pg.getViewport({scale:1}),v=pg.getViewport({scale:Math.min(5,(text.trim()?2600:4200)/Math.max(v0.width,v0.height))});
     const c=document.createElement('canvas');c.width=Math.round(v.width);c.height=Math.round(v.height);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);
-    await pg.render({canvasContext:g,viewport:v}).promise;return{name:f.name,src:c.toDataURL('image/jpeg',.9),text:text.trim()?text.slice(0,20000):'',vtext:vtext.slice(0,5000),ang,nums,circ,scale}}
+    await pg.render({canvasContext:g,viewport:v}).promise;return{name:f.name,src:c.toDataURL('image/jpeg',.9),text:text.trim()?text.slice(0,20000):'',vtext:vtext.slice(0,5000),ang,nums,circ,scale,dims}}
   if(!f.type.startsWith('image/'))throw new Error('type');
   const src=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(f)});return{name:f.name,src,text:'',vtext:''}}
 async function addFiles(files){
@@ -687,13 +687,13 @@ function parseDwg(){
     }
     // 평면도에 기둥(작은 원)이 그려져 있으면 그 위치대로: 폭 방향으로 마주 보는 두 원이 한 기둥 줄
     if(!r.span&&!r.bend){const two=big.filter(v=>cnt[v]>=1);if(two.length>=2){r.len=two[0];r.span=two[1]}}
-    if(r.span){let best=null,bsc=null;
+    if(r.span){let best=null,bsc=null,bdims=[];
       for(const d of DW){const C=d.circ||[];if(C.length<4||!/평\s*면\s*도(?!\s*의)/.test(d.text||''))continue;/* 모든 도면 아래 '평면도의 기둥의 개수는…' 안내 문구는 빼고 봄 */const g={};C.forEach(c=>{const k=Math.round(c.r*4);(g[k]=g[k]||[]).push(c)});
         for(const grp of Object.values(g)){if(grp.length<4||grp.length%2||grp.length>60)continue;
           const nn=i=>{let b=-1,bd=1e9;grp.forEach((c,j)=>{if(j!==i){const q=Math.hypot(c.x-grp[i].x,c.y-grp[i].y);if(q<bd){bd=q;b=j}}});return[b,bd]};
           const fr=[];let ok=true;grp.forEach((c,i)=>{const [j,dd]=nn(i);if(nn(j)[0]!==i){ok=false;return}if(i<j)fr.push({x:(c.x+grp[j].x)/2,y:(c.y+grp[j].y)/2,d:dd,p:[c,grp[j]]})});
           if(!ok||fr.length<2)continue;const dmin=Math.min(...fr.map(q=>q.d));if(fr.some(q=>q.d>dmin*1.45))continue;
-          if(!best||fr.length>best.length){best=fr;bsc=d.scale||null}}}
+          if(!best||fr.length>best.length){best=fr;bsc=d.scale||null;bdims=d.dims||[]}}}
       const dmin0=best?Math.min(...best.map(q=>q.d)):0;
       if(best&&!r.colIn&&bsc){const c=Math.round((r.span-dmin0*bsc)/20)*10;if(c>=50&&c<=r.span/3)r.colIn=c}
       const pairMM=r.span-2*(r.colIn||(r.bend?300:500));
@@ -704,18 +704,26 @@ function parseDwg(){
         if(ord[0].x>ord[ord.length-1].x)ord.reverse();
         const hd=(a,b)=>Math.atan2(-(b.y-a.y),b.x-a.x)*180/Math.PI,cum=[0];for(let i=1;i<ord.length;i++)cum.push(cum[i-1]+Math.hypot(ord[i].x-ord[i-1].x,ord[i].y-ord[i-1].y)*sc);
         const J=[];for(let i=1;i<ord.length-1;i++){let t=hd(ord[i],ord[i+1])-hd(ord[i-1],ord[i]);while(t>180)t-=360;while(t<-180)t+=360;if(Math.abs(t)>8)J.push(i)}
-        const Dm=r.span/1000,ends=[0,...J,ord.length-1],legs=[];for(let k=0;k+1<ends.length;k++){const a=ord[ends[k]],b=ord[ends[k+1]];legs.push({ext:cum[ends[k+1]]-cum[ends[k]],a:Math.round(hd(a,b)*10)/10})}
-        const turn=k=>{if(k<=0||k>=legs.length)return 0;return(legs[k].a-legs[k-1].a)*Math.PI/180};
-        // 끝 여유: 도면 치수(바깥 변 기준)에서 꺾임 몫을 빼고 기둥 사이 길이를 뺌, 맞지 않으면 500
-        const dims=(r.bend||'').split(',').map(t=>t.trim().split('/').map(Number)).filter(x=>x[0]);
-        const ov=k=>{const L=legs[k];const dm=dims.find(x=>Math.abs((x[1]||0)-L.a)<4);if(dm){const lc=dm[0]-Dm*500*(Math.abs(Math.tan(turn(k)/2))+Math.abs(Math.tan(turn(k+1)/2))),o=lc-L.ext-(k>0&&k<legs.length-1?0:0);if(o>=150&&o<=1500)return o}
-          if(!J.length&&r.len&&r.len>L.ext)return Math.min(1500,(r.len-L.ext)/2);return 500};
-        if(J.length||!r.bend){const o0=ov(0),o1=ov(legs.length-1);
-          if(J.length){legs[0].ext+=o0;legs[legs.length-1].ext+=o1;r.bend=legs.map(l=>Math.round(l.ext/10)*10+'/'+l.a).join(', ');r.len=legs.reduce((a,l)=>a+Math.round(l.ext/10)*10,0)}
+        const Dm=r.span/1000,ends=[0,...J,ord.length-1],legs=[];for(let k=0;k+1<ends.length;k++){const a=ord[ends[k]],b=ord[ends[k+1]];legs.push({ext:cum[ends[k+1]]-cum[ends[k]],a:Math.round(hd(a,b)*10)/10,i0:ends[k],i1:ends[k+1]})}
+        // 끝 기둥 줄이 통로와 직각이 아니고 비스듬하면 그 너머로 한 번 더 꺾임 (비스듬한 기둥 줄 = 꺾인 각의 절반)
+        const nrm=t=>{while(t>180)t-=360;while(t<=-180)t+=360;return t},pa=q=>Math.atan2(-(q.p[1].y-q.p[0].y),q.p[1].x-q.p[0].x)*180/Math.PI;
+        const dev=(q,h)=>{let d=nrm(pa(q)+90-h);while(d>90)d-=180;while(d<=-90)d+=180;return d};let JJ=J.slice();
+        {const d=dev(ord[0],legs[0].a);if(Math.abs(d)>5){legs.unshift({ext:0,a:Math.round((legs[0].a+2*d)*10)/10,i0:0,i1:0,extra:1});JJ=[0,...JJ]}}
+        {const L=legs[legs.length-1],n=ord.length-1,d=dev(ord[n],L.a);if(Math.abs(d)>5){legs.push({ext:0,a:Math.round((L.a+2*d)*10)/10,i0:n,i1:n,extra:1});JJ=[...JJ,n]}}
+        const turn=k=>{if(k<=0||k>=legs.length)return 0;return nrm(legs[k].a-legs[k-1].a)*Math.PI/180};
+        // 구간 길이 치수: 그 구간과 나란하고 가장 가까운 치수 글자. 치수가 통로 왼쪽 변에 붙어 있으면 꺾이는 곳에서 안쪽·바깥쪽 몫만큼 고쳐 가운데 줄 길이로
+        const legLc=k=>{const L=legs[k],A=ord[L.i0],B=ord[L.i1],ar=L.a*Math.PI/180,dx=Math.cos(ar),dy=-Math.sin(ar),pl=Math.max(dmin0,Math.hypot(B.x-A.x,B.y-A.y));
+          const P0=L.extra&&L.i0===0?{x:A.x-dx*pl,y:A.y-dy*pl}:A,P1=L.extra&&L.i0!==0?{x:B.x+dx*pl,y:B.y+dy*pl}:B;let bd=null;
+          for(const t of bdims){if(t.v<300||t.v===r.span)continue;let da=Math.abs(nrm(t.a-L.a));if(da>90)da=180-da;if(da>4)continue;const sx=P1.x-P0.x,sy=P1.y-P0.y,sl=Math.hypot(sx,sy)||1,u=Math.max(0,Math.min(1,((t.x-P0.x)*sx+(t.y-P0.y)*sy)/sl/sl)),dd=Math.hypot(t.x-P0.x-sx*u,t.y-P0.y-sy*u);if(!bd||dd<bd.dd)bd={t,dd}}
+          if(!bd)return null;const rx=bd.t.x-A.x,ry=-(bd.t.y-A.y),side=Math.cos(ar)*ry-Math.sin(ar)*rx>0?1:-1;return bd.t.v+side*Dm*500*(Math.tan(turn(k)/2)+Math.tan(turn(k+1)/2))};
+        const ov=k=>{const lc=legLc(k),e=legs[k].ext;if(lc!=null){const o=lc-e;if(o>=100&&o<=4000)return o}
+          if(!JJ.length&&r.len&&r.len>e)return Math.min(1500,(r.len-e)/2);return 500};
+        if(JJ.length||!r.bend){const o0=ov(0),o1=ov(legs.length-1);
+          if(JJ.length){legs[0].ext+=o0;legs[legs.length-1].ext+=o1;r.bend=legs.map(l=>Math.round(l.ext/10)*10+'/'+l.a).join(', ');r.len=legs.reduce((a,l)=>a+Math.round(l.ext/10)*10,0)}
           // 모델 평면: 구간마다 시작점 C, 방향 A. 도면 점 → 모델 평면(m) → 꺾임 맞춤을 거꾸로 풀어 펼친 길이 x와 좌우(v)
           const Ls=legs.map(l=>Math.round(l.ext/10)*10/1000),As=legs.map(l=>l.a*Math.PI/180),Cs=[[0,0]];for(let k=1;k<Ls.length;k++)Cs.push([Cs[k-1][0]+Ls[k-1]*Math.cos(As[k-1]),Cs[k-1][1]+Ls[k-1]*Math.sin(As[k-1])]);
           const tn=k=>{if(k<=0||k>=Ls.length)return 0;let d=As[k]-As[k-1];while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;return Math.tan(Math.max(-1.4,Math.min(1.4,d))/2)};
-          const ref=J.length?ord[J[0]]:ord[0],R0=J.length?Cs[1]:[o0/1000*Math.cos(As[0]),o0/1000*Math.sin(As[0])];
+          const ref=JJ.length?ord[JJ[0]]:ord[0],R0=JJ.length?Cs[1]:[o0/1000*Math.cos(As[0]),o0/1000*Math.sin(As[0])];
           const toM=c=>[R0[0]+(c.x-ref.x)*sc/1000,R0[1]-(c.y-ref.y)*sc/1000];
           const inv=c=>{const p=toM(c);let best=null;for(let k=0;k<Ls.length;k++){const dx=p[0]-Cs[k][0],dy=p[1]-Cs[k][1],ca=Math.cos(As[k]),sa=Math.sin(As[k]),al=dx*ca+dy*sa,v=-dx*sa+dy*ca,ts=tn(k),te=tn(k+1),t=(al-v*ts)/(1-v*(ts+te)/Ls[k]);
             const off=t<0?-t:t>Ls[k]?t-Ls[k]:0;if(!best||off<best.off)best={off,x:Ls.slice(0,k).reduce((a,b)=>a+b,0)+t,v}}return best};

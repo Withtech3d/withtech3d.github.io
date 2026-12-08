@@ -859,6 +859,8 @@ function freeMembers(M){
   for(const y of ps)cyl([0,y,pz(y)],[W,y,pz(y)],.03175);
   const fs=[...new Set(rows.flatMap(r=>r.fr).map(v=>+v.toFixed(3)))];
   for(const x of fs)arc(x,.12,D-.06,gz,(a,b)=>cyl(a,b,.0635));
+  // 트러스가 있으면 기둥 사이 가운데에도 같은 가로살
+  if(rows.some(r=>r.truss)){const _m=[];{const q=[...fs].sort((a,b)=>a-b);for(let i=0;i+1<q.length;i++)if(q[i+1]-q[i]>2)_m.push((q[i]+q[i+1])/2)};for(const x of _m)arc(x,.12,D-.06,gz,(a,b)=>cyl(a,b,.0635))}
   for(const r of rows){let top=gz(r.y)-.0635;if(r.truss){const tt=top-.04;lTruss(cyl,box,W,r.y,tt);top=tt}
     for(const x of r.fr){const b=r.base;if(top-b<.3)continue;const rc=r.rad+.018,cv=b+Math.min(2,(top-b)*.68);
       cyl([x,r.y,b],[x,r.y,top],r.rad);cyl([x,r.y,b],[x,r.y,cv],rc,'cover');cyl([x,r.y,cv-.012],[x,r.y,cv+.012],rc+.006,'trim');cyl([x,r.y,b],[x,r.y,b+.025],rc+.006,'trim')}}
@@ -1027,6 +1029,8 @@ function standMembers(M){
   // 큰 보: 기둥 줄마다 단면 방향 곡선 보
   const fs=[...new Set([...f1,...f2].map(v=>+v.toFixed(3)))];
   for(const x of fs)arc(x,.12,D-.06,gz,(a,b)=>cyl(a,b,.0635));
+  // 트러스가 있으면 앞 기둥 사이 가운데에도 같은 가로살
+  if(S.trussL!==false){const _m=[];{const q=[...f1].sort((a,b)=>a-b);for(let i=0;i+1<q.length;i++)if(q[i+1]-q[i]>2)_m.push((q[i]+q[i+1])/2)};for(const x of _m)arc(x,.12,D-.06,gz,(a,b)=>cyl(a,b,.0635))}
   // 기둥 + 기둥커버
   const col=(x,y,top,r,rc,cl)=>{const b=M.base(y),cv=b+Math.min(cl,(top-b)*.68);cyl([x,y,b],[x,y,top],r);cyl([x,y,b],[x,y,cv],rc,'cover');cyl([x,y,cv-.012],[x,y,cv+.012],rc+.006,'trim');cyl([x,y,b],[x,y,b+.025],rc+.006,'trim')};
   for(const x of f1)col(x,y1,tt,.0826,.1,2.0);

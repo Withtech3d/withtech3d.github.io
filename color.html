@@ -219,6 +219,7 @@ body.dragging::after{content:'여기에 놓으면 도면으로 넣어요';positi
         <label data-ty="arch">기둥 위~지붕 꼭대기 (mm)<input type="number" id="crown" min="200" step="10"></label>
         <label data-ty="arch">지붕 곡률 R (mm)<input type="number" id="roofR" min="1000" step="0.5"></label>
         <label data-ty="arch">지붕 끝~기둥 중심 (mm)<input type="number" id="colIn" min="0" step="10"></label>
+        <label data-ty="arch">꺾인 통로 (구간 길이/방향°, 쉼표 · 비우면 일자)<input type="text" id="bend" placeholder="예: 7400/36.5, 6000/0"></label>
         <label data-ty="stand">앞쪽 지붕 높이 (mm)<input type="number" id="hF" min="1500" step="50"></label>
         <label data-ty="stand">뒤쪽까지 올라가는 높이 (mm)<input type="number" id="rise" min="0" step="10"></label>
         <label data-ty="stand">지붕 앞끝~앞 기둥 (mm)<input type="number" id="y1" min="0" step="10"></label>
@@ -239,7 +240,7 @@ body.dragging::after{content:'여기에 놓으면 도면으로 넣어요';positi
       <label style="margin-top:10px" data-ty="arch stand"><span data-ty="arch">기둥 줄 위치</span><span data-ty="stand">앞 기둥 위치</span> (mm, 길이 방향 한쪽 끝부터, 쉼표)<input type="text" id="frames" inputmode="numeric"></label>
       <label data-ty="flow" style="margin-top:10px">지붕 구간 (mm, 위쪽 끝부터 지붕을 따라 잰 길이, 경사 구간은 뒤에 '경사')<input type="text" id="fseg" placeholder="4400, 4000경사, 1500, 4600경사, 800"></label>
       <label data-ty="flow" style="margin-top:10px">기둥 위치 (mm, 위쪽 끝부터 지붕을 따라 잰 거리, 쉼표, 비우면 자동)<input type="text" id="fpos" inputmode="numeric" placeholder="자동"></label>
-      <label data-ty="stand" style="margin-top:10px">뒤 기둥 위치 (mm, 쉼표)<input type="text" id="frames2" inputmode="numeric"></label>
+      <label data-ty="stand arch" style="margin-top:10px"><span data-ty="stand">뒤 기둥 위치 (mm, 쉼표)</span><span data-ty="arch">반대쪽 기둥 줄 (mm, 쉼표 · 비우면 위와 같음)</span><input type="text" id="frames2" inputmode="numeric"></label>
       <div data-ty="free">
         <div class="grid2" style="margin-top:10px">
           <label>지붕 앞 끝 높이 (mm)<input type="number" id="fhF" min="500" step="10"></label>
@@ -347,6 +348,18 @@ S.custom=[];if(Array.isArray(S.grid))S.grid=S.grid.map(r=>r.map(id=>BY[id]?id:'b
 // 계단 일체형: 지붕 구간 글자 → [{L(mm), slope}]
 function flowSegs(){const a=String(S.fseg||'').split(/[,，\n]+/).map(t=>{const m=t.match(/(\d+(?:\.\d+)?)/);return m?{L:+m[1],slope:/경|사|s|\/|\\/i.test(t.replace(m[1],''))}:null}).filter(v=>v&&v.L>=100).slice(0,12);
   return a.length?a:[{L:4400,slope:false},{L:4000,slope:true},{L:1500,slope:false},{L:4600,slope:true},{L:800,slope:false}]}
+// 꺾인 연결통로(아치형): "7400/36.5, 6000/0" = 구간 길이(mm)/방향(°). 각 구간을 곧게 만든 뒤 꺾이는 곳을 이등분선(마이터)으로 맞붙임
+function bendSegs(){if(S.type!=='arch')return null;const g=String(S.bend||'').split(/[,;]+/).map(t=>t.trim()).filter(Boolean).map(t=>{const m=t.match(/^([\d.]+)\s*(?:[\/@:]\s*(-?[\d.]+))?/);return m?{L:+m[1],a:+(m[2]||0)}:null}).filter(x=>x&&x.L>=500&&isFinite(x.a));return g.length>=2?g.slice(0,8):null}
+function bendMap(D){const sg=bendSegs();if(!sg)return null;const r=Math.PI/180,L=sg.map(x=>x.L/1000),A=sg.map(x=>x.a*r),js=[];let C=[0,0],x=0;const C0=[];
+  sg.forEach((_,i)=>{C0.push(C.slice());if(i)js.push(x);x+=L[i];C=[C[0]+L[i]*Math.cos(A[i]),C[1]+L[i]*Math.sin(A[i])]});
+  const turn=i=>{if(i<=0||i>=L.length)return 0;let d=A[i]-A[i-1];while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;return Math.max(-1.4,Math.min(1.4,d))};
+  const s0=[0,...js];
+  const warp=(px,py)=>{let i=0;while(i<L.length-1&&px>s0[i]+L[i]-1e-9)i++;const t=px-s0[i],u=L[i]?t/L[i]:0,v=D/2-py,ts=Math.tan(turn(i)/2),te=Math.tan(turn(i+1)/2);
+    const al=t+v*((1-u)*ts-u*te),c=Math.cos(A[i]),sn=Math.sin(A[i]);return[C0[i][0]+c*al-sn*v,C0[i][1]+sn*al+c*v]};
+  let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;const W=x;for(let k=0;k<=200;k++)for(const py of[0,D]){const p=warp(W*k/200,py);x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1])}
+  return{sg,L,js,W,warp,cx:(x0+x1)/2,cy:(y0+y1)/2,ex:Math.max(x1-x0,y1-y0)}}
+// 부재 하나가 꺾이는 곳을 지나가면 그 자리에서 나눔
+function bendSplit(m,js){let out=[m];for(const j of js){const nx=[];for(const q of out){const a=q.a,b=q.b;if((a[0]-j)*(b[0]-j)<-1e-9){const k=(j-a[0])/(b[0]-a[0]),p=[j,a[1]+(b[1]-a[1])*k,a[2]+(b[2]-a[2])*k];nx.push({...q,b:p},{...q,a:p})}else nx.push(q)}out=nx}return out}
 function geo(){
   if(S.type==='flow'){// 지붕재가 지붕 길이(펼친 길이)를 따라 늘어섬 — 구간 경계에서 지붕재가 나뉨
     const sg=flowSegs(),pw=Math.min(1000,Math.max(100,+S.pw||1000)),cw=[],segOf=[];
@@ -358,8 +371,9 @@ function geo(){
     const n=Math.max(1,Math.min(20,Math.round(+S.stN||5))),L=Math.max(1000,+S.H||3000),Wd=Math.max(500,+S.W||2500),pw=Math.min(1000,Math.max(100,+S.pw||1000));
     const m=Math.max(1,Math.min(200,Math.ceil(Wd/pw-1e-9))),rh=Array(m).fill(pw);rh[m-1]=Wd-pw*(m-1);
     return{W:n*L,H:Wd,cw:Array(n).fill(L),rh,step:1,n,L,Wd}}
-  const W=Math.max(1000,+S.W||1000),H=Math.max(1000,+S.H||1000),pw=Math.min(1000,Math.max(100,+S.pw||1000));
-  const n=Math.max(1,Math.min(200,Math.ceil(W/pw-1e-9)));const cw=Array(n).fill(pw);cw[n-1]=W-pw*(n-1);
+  const bs=bendSegs();let W=Math.max(1000,+S.W||1000);const H=Math.max(1000,+S.H||1000),pw=Math.min(1000,Math.max(100,+S.pw||1000));
+  let cw;if(bs){cw=[];W=0;for(const g of bs){const n=Math.max(1,Math.ceil(g.L/pw-1e-9));for(let k=0;k<n;k++)cw.push(g.L/n);W+=g.L}}
+  else{const n=Math.max(1,Math.min(200,Math.ceil(W/pw-1e-9)));cw=Array(n).fill(pw);cw[n-1]=W-pw*(n-1)}
   let sp=String(S.split).split(/[,\s]+/).map(Number).filter(v=>v>0).slice(0,20);if(!sp.length)sp=[H];
   const sum=sp.reduce((a,b)=>a+b,0),rh=sp.map(v=>v*H/sum);return{W,H,cw,rh};
 }
@@ -489,11 +503,14 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function saveImg(){}
 function recolor(){if(T&&T.roof&&!D3.s){buildRoof();D3.r=false}else D3.r=true}
 // 트러스: 4m 넘는 방향에만 (아치 방향 = 단면 폭, 길이 방향 = 길이). 직접 체크를 바꾸면 그 뒤로는 자동으로 안 바꿈
-function autoTruss(){if(S.trussManual)return;const W=+S.W||0,H=+S.H||0;
-  if(S.type==='arch'){S.truss=H>4000;S.trussL=W>4000}else if(S.type==='stand')S.trussL=W>4000;
-  else if(S.type==='free'&&S.rows&&S.rows.length){const want=W>4000;if(!!S.rows[0].truss!==want){S.rows[0].truss=want;renderRows()}}
+// 트러스는 구조계산상 4m가 넘는 칸에만: 폭 방향은 아치 폭, 길이 방향은 기둥과 기둥 사이 간격으로 판단
+const maxGap=fr=>{const q=[...(fr||[])].sort((a,b)=>a-b);let g=0;for(let i=1;i<q.length;i++)g=Math.max(g,q[i]-q[i-1]);return g};
+function autoTruss(){if(S.trussManual)return;const H=+S.H||0;
+  if(S.type==='arch'){S.truss=H>4000;const M=archGeo(),fc=M.fr.map((x,i)=>(x+M.fr2[i])/2).sort((a,b)=>a-b),cut=[-1e9,...(M.bend?M.bend.js:[]),1e9];let need=false;
+    for(let k=0;k+1<cut.length;k++){const q=fc.filter(x=>x>=cut[k]-.3&&x<=cut[k+1]+.3);if(q.length>=2&&((q[q.length-1]-q[0])/(q.length-1)>4||maxGap(q)>4.5))need=true}S.trussL=need}else if(S.type==='stand')S.trussL=maxGap(standGeo().f1)>4;
+  else if(S.type==='free'&&S.rows&&S.rows.length){const want=maxGap(freeGeo().rows[0].fr)>4;if(!!S.rows[0].truss!==want){S.rows[0].truss=want;renderRows()}}
   const a=$('truss'),b=$('trussL');if(a)a.checked=!!S.truss;if(b)b.checked=!!S.trussL}
-function all(){autoTruss();fitGrid();renderPresets();draw();drawSec();renderQty();save();D3.s=D3.r=true;if(T&&T.loop)sync3D()}
+function all(){{const bs=bendSegs();if(bs){S.W=bs.reduce((a,g)=>a+g.L,0);const w=$('W');if(w)w.value=S.W}}autoTruss();fitGrid();renderPresets();draw();drawSec();renderQty();save();D3.s=D3.r=true;if(T&&T.loop)sync3D()}
 const msg=t=>{$('msg').textContent=t};
 
 // ---- 단계
@@ -522,10 +539,26 @@ async function readFile(f){
   if(f.type==='application/pdf'||/\.pdf$/i.test(f.name)){
     await lib(PDFJS+'pdf.min.js');await lib(PDFJS+'pdf.worker.min.js');
     const P=window.pdfjsLib||window['pdfjs-dist/build/pdf'];const doc=await P.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise;
-    let text='',vtext='';for(let p=1;p<=Math.min(doc.numPages,5);p++){try{const tc=await (await doc.getPage(p)).getTextContent();const it=tc.items.filter(i=>i.str&&i.str.trim());text+=' \n '+it.map(i=>i.str).join(' ');const isV=i=>i.transform&&Math.abs(i.transform[1])>Math.abs(i.transform[0]),rot=it.filter(isV).length>it.length/2;vtext+=' '+it.filter(i=>i.transform&&isV(i)!==rot).map(i=>i.str).join(' ')}catch(e){}}
+    let text='',vtext='';const ang=[],nums=[];for(let p=1;p<=Math.min(doc.numPages,5);p++){try{const tc=await (await doc.getPage(p)).getTextContent();const it=tc.items.filter(i=>i.str&&i.str.trim());text+=' \n '+it.map(i=>i.str).join(' ');
+      if(p===1){const an=i=>Math.atan2(i.transform[1],i.transform[0])*180/Math.PI,hist={};it.forEach(i=>{if(i.transform){const k=Math.round(an(i)/5)*5;hist[k]=(hist[k]||0)+1}});const m=+(Object.entries(hist).sort((a,b)=>b[1]-a[1])[0]||[0])[0],mr=m*Math.PI/180;
+        it.forEach(i=>{const t=i.str.trim();if(!i.transform||!/^\d{1,3}(,\d{3})+$|^\d+$/.test(t))return;let d=an(i)-m;while(d>90)d-=180;while(d<=-90)d+=180;const v=+t.replace(/,/g,''),x=i.transform[4]*Math.cos(mr)+i.transform[5]*Math.sin(mr);nums.push({v,x,d});if(Math.abs(d)>8&&Math.abs(d)<82)ang.push({v,a:+d.toFixed(1),x})})}const isV=i=>i.transform&&Math.abs(i.transform[1])>Math.abs(i.transform[0]),rot=it.filter(isV).length>it.length/2;vtext+=' '+it.filter(i=>i.transform&&isV(i)!==rot).map(i=>i.str).join(' ')}catch(e){}}
+    let circ=[],segs=[],scale=null;try{const pg1=await doc.getPage(1),vt=pg1.getViewport({scale:1}).transform,ol=await pg1.getOperatorList(),O=P.OPS,st=[];let m=[1,0,0,1,0,0];
+      const mul=(a,b)=>[a[0]*b[0]+a[2]*b[1],a[1]*b[0]+a[3]*b[1],a[0]*b[2]+a[2]*b[3],a[1]*b[2]+a[3]*b[3],a[0]*b[4]+a[2]*b[5]+a[4],a[1]*b[4]+a[3]*b[5]+a[5]];
+      for(let i=0;i<ol.fnArray.length&&circ.length<400;i++){const fn=ol.fnArray[i],a=ol.argsArray[i];if(fn===O.save)st.push(m);else if(fn===O.restore)m=st.pop()||m;else if(fn===O.transform)m=mul(m,a);
+        else if(fn===O.constructPath&&a[0].filter(o=>o===O.curveTo).length>=2){const c=a[1],M=mul(vt,m),xs=[],ys=[];for(let k=0;k+1<c.length;k+=2){xs.push(M[0]*c[k]+M[2]*c[k+1]+M[4]);ys.push(M[1]*c[k]+M[3]*c[k+1]+M[5])}
+          const w=Math.max(...xs)-Math.min(...xs),h=Math.max(...ys)-Math.min(...ys);if(w>.5&&Math.abs(w-h)<w*.08)circ.push({x:(Math.max(...xs)+Math.min(...xs))/2,y:(Math.max(...ys)+Math.min(...ys))/2,r:+(w/2).toFixed(2)})}
+        else if(fn===O.constructPath&&segs.length<6000){const M=mul(vt,m),c=a[1],T=(x,y)=>[M[0]*x+M[2]*y+M[4],M[1]*x+M[3]*y+M[5]];let k=0,cur=null,st0=null;
+          for(const o of a[0]){if(o===O.moveTo){cur=T(c[k],c[k+1]);st0=cur;k+=2}else if(o===O.lineTo){const q=T(c[k],c[k+1]);if(cur)segs.push([cur[0],cur[1],q[0],q[1]]);cur=q;k+=2}else if(o===O.curveTo){cur=T(c[k+4],c[k+5]);k+=6}else if(o===O.curveTo2||o===O.curveTo3){cur=T(c[k+2],c[k+3]);k+=4}else if(o===O.rectangle){const x=c[k],y=c[k+1],w=c[k+2],h=c[k+3],p=[T(x,y),T(x+w,y),T(x+w,y+h),T(x,y+h)];for(let j=0;j<4;j++)segs.push([...p[j],...p[(j+1)%4]]);k+=4}else if(o===O.closePath){if(cur&&st0)segs.push([cur[0],cur[1],st0[0],st0[1]]);cur=st0}}}}
+      // 치수 글자마다: 글자와 나란하고 가까운 선(치수선) 길이로 축척을 구함 → 여러 치수의 가운데 값
+      const tc1=await pg1.getTextContent(),est=[];for(const i of tc1.items){const t=(i.str||'').trim();if(!i.transform||!/^\d{1,3}(,\d{3})+$|^\d+$/.test(t))continue;const v=+t.replace(/,/g,'');if(v<500||v>60000)continue;
+        const [a0,b0,,,e,f0]=i.transform,fs=Math.hypot(a0,b0),ux=a0/fs,uy=b0/fs,cxu=e+ux*(i.width||0)/2-uy*fs*.35,cyu=f0+uy*(i.width||0)/2+ux*fs*.35,P0=[vt[0]*cxu+vt[2]*cyu+vt[4],vt[1]*cxu+vt[3]*cyu+vt[5]],dv=[vt[0]*ux+vt[2]*uy,vt[1]*ux+vt[3]*uy];
+        let bl=null;for(const g of segs){const dx=g[2]-g[0],dy=g[3]-g[1],L=Math.hypot(dx,dy);if(L<fs*2)continue;if(Math.abs(dx/L*dv[1]-dy/L*dv[0])>.05)continue;const px=P0[0]-g[0],py=P0[1]-g[1],al=(px*dx+py*dy)/L,pd=Math.abs(px*dy-py*dx)/L;if(al<0||al>L||pd>fs*3)continue;if(!bl||pd<bl.pd)bl={pd,L}}
+        if(bl)est.push(v/bl.L)}
+      if(est.length>=2){est.sort((a,b)=>a-b);const md=est[est.length>>1],ok=est.filter(e=>Math.abs(e/md-1)<.04);if(ok.length>=2)scale=ok.reduce((a,b)=>a+b,0)/ok.length}
+    }catch(e){circ=[];scale=null}
     const pg=await doc.getPage(1),v0=pg.getViewport({scale:1}),v=pg.getViewport({scale:Math.min(5,(text.trim()?2600:4200)/Math.max(v0.width,v0.height))});
     const c=document.createElement('canvas');c.width=Math.round(v.width);c.height=Math.round(v.height);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);
-    await pg.render({canvasContext:g,viewport:v}).promise;return{name:f.name,src:c.toDataURL('image/jpeg',.9),text:text.trim()?text.slice(0,20000):'',vtext:vtext.slice(0,5000)}}
+    await pg.render({canvasContext:g,viewport:v}).promise;return{name:f.name,src:c.toDataURL('image/jpeg',.9),text:text.trim()?text.slice(0,20000):'',vtext:vtext.slice(0,5000),ang,nums,circ,scale}}
   if(!f.type.startsWith('image/'))throw new Error('type');
   const src=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(f)});return{name:f.name,src,text:'',vtext:''}}
 async function addFiles(files){
@@ -640,9 +673,57 @@ function parseDwg(){
     const p50=a=>a.sort((x,y)=>(x%50?1:0)-(y%50?1:0)),vr=p50(V.filter(v=>v>=200&&v<1500&&!(r.parts||[]).includes(v))),rs=N.filter(v=>v>=200&&v<1500&&!(r.parts||[]).includes(v));r.rise=vr.length?vr[0]:rs.length?rs[0]:null;
   }else{
     r.span=null;r.len=null;
-    const two=big.filter(v=>cnt[v]>=1);
-    if(two.length>=2){r.len=two[0];r.span=two[1]}else r.span=two[0];
-    const vc=V.filter(v=>v>=300&&v<1500),cr=N.filter(v=>v>=300&&v<1500),ve=V.filter(v=>v>=1500&&v<=6000&&v!==r.span&&v!==r.len);r.eave=ve.length?ve[0]:null;r.crown=vc.length?vc[0]:cr.length?cr[0]:null;r.roofR=Rs.length?Rs[0]:null;
+    // 단면 폭 = 양쪽 같은 여유 + 기둥 사이 (예: 300+1900+300=2500) → 폭과 지붕 끝~기둥 거리
+    let sym=null;for(const d of big.filter(v=>v<=6000))for(const a of vals)if(!sym&&a<d/4&&(cnt[a]||0)>=2&&vals.includes(d-2*a))sym=[d,a];
+    if(sym){r.span=sym[0];r.colIn=sym[1]}
+    // 꺾인 연결통로: 비스듬히 적힌 구간 길이(예: 7400이 36.5° 기울어 있음) + 가로로 적힌 구간 길이(6000) — 도면 왼쪽부터 순서대로
+    const ang=DW.flatMap(d=>d.ang||[]).filter(t=>t.v>=1000&&t.v<=40000&&t.v%50===0),legVals=[];
+    if(ang.length){
+      if(!r.span)r.span=V.filter(v=>v>=1500&&v<=6000)[0]||null;
+      const used=new Set([r.span,...(sym?[sym[1],sym[0]-2*sym[1]]:[]),...V]),seen=new Set(),legs=[];
+      for(const t of DW.flatMap(d=>d.nums||[]))if(t.v>=1000&&t.v<=40000&&t.v%50===0&&!seen.has(t.v)&&(Math.abs(t.d)>8&&Math.abs(t.d)<82||Math.abs(t.d)<=8&&t.v>=2000&&!used.has(t.v))){seen.add(t.v);legs.push({v:t.v,a:Math.abs(t.d)<=8?0:Math.round(t.d*10)/10,x:t.x})}
+      legs.sort((a,b)=>a.x-b.x);
+      if(legs.length>=2){r.bend=legs.map(l=>l.v+'/'+l.a).join(', ');r.len=legs.reduce((a,l)=>a+l.v,0);legs.forEach(l=>legVals.push(l.v))}
+    }
+    // 평면도에 기둥(작은 원)이 그려져 있으면 그 위치대로: 폭 방향으로 마주 보는 두 원이 한 기둥 줄
+    if(!r.span&&!r.bend){const two=big.filter(v=>cnt[v]>=1);if(two.length>=2){r.len=two[0];r.span=two[1]}}
+    if(r.span){let best=null,bsc=null;
+      for(const d of DW){const C=d.circ||[];if(C.length<4||!/평\s*면\s*도(?!\s*의)/.test(d.text||''))continue;/* 모든 도면 아래 '평면도의 기둥의 개수는…' 안내 문구는 빼고 봄 */const g={};C.forEach(c=>{const k=Math.round(c.r*4);(g[k]=g[k]||[]).push(c)});
+        for(const grp of Object.values(g)){if(grp.length<4||grp.length%2||grp.length>60)continue;
+          const nn=i=>{let b=-1,bd=1e9;grp.forEach((c,j)=>{if(j!==i){const q=Math.hypot(c.x-grp[i].x,c.y-grp[i].y);if(q<bd){bd=q;b=j}}});return[b,bd]};
+          const fr=[];let ok=true;grp.forEach((c,i)=>{const [j,dd]=nn(i);if(nn(j)[0]!==i){ok=false;return}if(i<j)fr.push({x:(c.x+grp[j].x)/2,y:(c.y+grp[j].y)/2,d:dd,p:[c,grp[j]]})});
+          if(!ok||fr.length<2)continue;const dmin=Math.min(...fr.map(q=>q.d));if(fr.some(q=>q.d>dmin*1.45))continue;
+          if(!best||fr.length>best.length){best=fr;bsc=d.scale||null}}}
+      const dmin0=best?Math.min(...best.map(q=>q.d)):0;
+      if(best&&!r.colIn&&bsc){const c=Math.round((r.span-dmin0*bsc)/20)*10;if(c>=50&&c<=r.span/3)r.colIn=c}
+      const pairMM=r.span-2*(r.colIn||(r.bend?300:500));
+      if(best&&(bsc||r.colIn)){const fr=best,cx=fr.reduce((a,q)=>a+q.x,0)/fr.length,cy=fr.reduce((a,q)=>a+q.y,0)/fr.length,dmin=dmin0,sc=bsc||pairMM/dmin;
+        // 끝에서부터 가까운 순서로 이음
+        let cur=fr.reduce((a,q)=>Math.hypot(q.x-cx,q.y-cy)>Math.hypot(a.x-cx,a.y-cy)?q:a),ord=[cur];const left=new Set(fr);left.delete(cur);
+        while(left.size){let nb=null,nd=1e9;for(const q of left){const dd=Math.hypot(q.x-cur.x,q.y-cur.y);if(dd<nd){nd=dd;nb=q}}ord.push(nb);left.delete(nb);cur=nb}
+        if(ord[0].x>ord[ord.length-1].x)ord.reverse();
+        const hd=(a,b)=>Math.atan2(-(b.y-a.y),b.x-a.x)*180/Math.PI,cum=[0];for(let i=1;i<ord.length;i++)cum.push(cum[i-1]+Math.hypot(ord[i].x-ord[i-1].x,ord[i].y-ord[i-1].y)*sc);
+        const J=[];for(let i=1;i<ord.length-1;i++){let t=hd(ord[i],ord[i+1])-hd(ord[i-1],ord[i]);while(t>180)t-=360;while(t<-180)t+=360;if(Math.abs(t)>8)J.push(i)}
+        const Dm=r.span/1000,ends=[0,...J,ord.length-1],legs=[];for(let k=0;k+1<ends.length;k++){const a=ord[ends[k]],b=ord[ends[k+1]];legs.push({ext:cum[ends[k+1]]-cum[ends[k]],a:Math.round(hd(a,b)*10)/10})}
+        const turn=k=>{if(k<=0||k>=legs.length)return 0;return(legs[k].a-legs[k-1].a)*Math.PI/180};
+        // 끝 여유: 도면 치수(바깥 변 기준)에서 꺾임 몫을 빼고 기둥 사이 길이를 뺌, 맞지 않으면 500
+        const dims=(r.bend||'').split(',').map(t=>t.trim().split('/').map(Number)).filter(x=>x[0]);
+        const ov=k=>{const L=legs[k];const dm=dims.find(x=>Math.abs((x[1]||0)-L.a)<4);if(dm){const lc=dm[0]-Dm*500*(Math.abs(Math.tan(turn(k)/2))+Math.abs(Math.tan(turn(k+1)/2))),o=lc-L.ext-(k>0&&k<legs.length-1?0:0);if(o>=150&&o<=1500)return o}
+          if(!J.length&&r.len&&r.len>L.ext)return Math.min(1500,(r.len-L.ext)/2);return 500};
+        if(J.length||!r.bend){const o0=ov(0),o1=ov(legs.length-1);
+          if(J.length){legs[0].ext+=o0;legs[legs.length-1].ext+=o1;r.bend=legs.map(l=>Math.round(l.ext/10)*10+'/'+l.a).join(', ');r.len=legs.reduce((a,l)=>a+Math.round(l.ext/10)*10,0)}
+          // 모델 평면: 구간마다 시작점 C, 방향 A. 도면 점 → 모델 평면(m) → 꺾임 맞춤을 거꾸로 풀어 펼친 길이 x와 좌우(v)
+          const Ls=legs.map(l=>Math.round(l.ext/10)*10/1000),As=legs.map(l=>l.a*Math.PI/180),Cs=[[0,0]];for(let k=1;k<Ls.length;k++)Cs.push([Cs[k-1][0]+Ls[k-1]*Math.cos(As[k-1]),Cs[k-1][1]+Ls[k-1]*Math.sin(As[k-1])]);
+          const tn=k=>{if(k<=0||k>=Ls.length)return 0;let d=As[k]-As[k-1];while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;return Math.tan(Math.max(-1.4,Math.min(1.4,d))/2)};
+          const ref=J.length?ord[J[0]]:ord[0],R0=J.length?Cs[1]:[o0/1000*Math.cos(As[0]),o0/1000*Math.sin(As[0])];
+          const toM=c=>[R0[0]+(c.x-ref.x)*sc/1000,R0[1]-(c.y-ref.y)*sc/1000];
+          const inv=c=>{const p=toM(c);let best=null;for(let k=0;k<Ls.length;k++){const dx=p[0]-Cs[k][0],dy=p[1]-Cs[k][1],ca=Math.cos(As[k]),sa=Math.sin(As[k]),al=dx*ca+dy*sa,v=-dx*sa+dy*ca,ts=tn(k),te=tn(k+1),t=(al-v*ts)/(1-v*(ts+te)/Ls[k]);
+            const off=t<0?-t:t>Ls[k]?t-Ls[k]:0;if(!best||off<best.off)best={off,x:Ls.slice(0,k).reduce((a,b)=>a+b,0)+t,v}}return best};
+          const A1=[],B1=[];for(const q of ord){const [a,b]=q.p.map(inv),L1=a.v>=b.v?a:b,R1=a.v>=b.v?b:a;A1.push(Math.round(L1.x*100)*10);B1.push(Math.round(R1.x*100)*10)}
+          r.frames=A1;r.frames2=B1.some((v,i)=>Math.abs(v-A1[i])>30)?B1:null;r.postsFrom=`평면도 기둥 ${ord.length*2}개`}}
+    }
+    if(!r.len){const two=big.filter(v=>cnt[v]>=1&&v!==r.span);if(r.span)r.len=two[0]||null;else if(two.length>=2){r.len=two[0];r.span=two[1]}else r.span=two[0]}
+    const vc=V.filter(v=>v>=300&&v<1500),cr=N.filter(v=>v>=300&&v<1500),ve=V.filter(v=>v>=1500&&v<=6000&&v!==r.span&&v!==r.len&&!legVals.includes(v));r.eave=ve.length?ve[0]:null;r.crown=vc.length?vc[0]:cr.length?cr[0]:null;r.roofR=Rs.length?Rs[0]:null;
   }
   return r;
 }
@@ -665,7 +746,7 @@ async function recognize(){
     $('ovGo').hidden=true;$('tyStand').hidden=$('tyArch').hidden=$('tyFree').hidden=$('tyStep').hidden=$('tyFlow').hidden=false;FAILWHY=why;return}
   applyRec(r);
 }
-const DEF={free:{W:8000,H:3000,split:'3000',fhF:3000,fhB:3700,fyp:2400,fhp:3750,fcurve:'curve',fstairs:true,fs0:790,fsn:4,ftr:600,frs:300,rows:[{y:1100,base:'',d:165.2,frames:'',truss:true},{y:2300,base:'',d:127,frames:'',truss:false}]},stand:{W:8000,H:3000,split:'3000',hF:3000,rise:750,y1:1100,y2:2300,frames:'',frames2:''},arch:{W:7700,H:5100,split:'5100',eave:2600,crown:940,roofR:7073.5,colIn:500,frames:''},flow:{H:2850,pw:1000,split:'2850',fseg:'4400, 4000경사, 1500, 4600경사, 800',flH:3500,flAng:30,flRows:'1',flPy:340,fpos:'',stairs:true},step:{W:2500,H:3000,pw:1000,stN:5,stP:2500,stD:1000,stHc:2900,stFall:200,stR:500,stY1:650,stY2:2450,stairs:true}};let FAILWHY='';
+const DEF={free:{W:8000,H:3000,split:'3000',fhF:3000,fhB:3700,fyp:2400,fhp:3750,fcurve:'curve',fstairs:true,fs0:790,fsn:4,ftr:600,frs:300,rows:[{y:1100,base:'',d:165.2,frames:'',truss:true},{y:2300,base:'',d:127,frames:'',truss:false}]},stand:{W:8000,H:3000,split:'3000',hF:3000,rise:750,y1:1100,y2:2300,frames:'',frames2:''},arch:{W:7700,H:5100,split:'5100',eave:2600,crown:940,roofR:7073.5,colIn:500,frames:'',frames2:'',bend:''},flow:{H:2850,pw:1000,split:'2850',fseg:'4400, 4000경사, 1500, 4600경사, 800',flH:3500,flAng:30,flRows:'1',flPy:340,fpos:'',stairs:true},step:{W:2500,H:3000,pw:1000,stN:5,stP:2500,stD:1000,stHc:2900,stFall:200,stR:500,stY1:650,stY2:2450,stairs:true}};let FAILWHY='';
 function pickType(t){Object.assign(S,DEF[t],{type:t,ready:true,model:'',trussManual:false});S.grid=null;UNDO.length=0;S.note=FAILWHY+' '+({stand:'스탠드형',arch:'아치형',step:'계단형',flow:'계단 일체형',free:'자유형'}[t])+' 기본 치수로 보여 드려요. 아래 "치수·구조"에서 도면 치수로 고치면 3D에 바로 반영돼요.';
   setInputs();all();$('recNote').textContent=S.note;$('recNote').hidden=false;$('dims').open=true;$('tyStand').hidden=$('tyArch').hidden=$('tyFree').hidden=$('tyStep').hidden=$('tyFlow').hidden=true;stage(2)}
 $('tyStand').onclick=()=>pickType('stand');$('tyStep').onclick=()=>pickType('step');$('tyFlow').onclick=()=>pickType('flow');$('tyFree').onclick=()=>pickType('free');$('tyArch').onclick=()=>pickType('arch');
@@ -691,17 +772,18 @@ function applyRec(r){
     if(r.frames){S.frames=r.frames.join(',');S.frames2=[r.frames[0],r.frames[r.frames.length-1]].join(',');got.push(`기둥 간격 ${r.frames.length-1}칸`)}else{S.frames='';S.frames2='';miss.push('기둥 간격')}
   }else{
     put('W',r.len,'길이');put('H',r.span,'아치 폭');put('crown',r.crown,'기둥 위~꼭대기');put('roofR',r.roofR&&r.roofR>S.H/2?r.roofR:null,'지붕 R');S.frames='';S.eave=2600;put('eave',r.eave,'기둥 높이');
+    S.colIn=r.colIn||DEF.arch.colIn;S.frames2='';if(r.frames){S.frames=r.frames.join(',');if(r.frames2)S.frames2=r.frames2.join(',');got.push(`${r.postsFrom} 위치대로`)}if(r.colIn)got.push(`지붕 끝~기둥 ${r.colIn}`);S.bend=r.bend||'';if(r.bend)got.push(`꺾인 통로 ${r.bend.replace(/\/(-?[\d.]+)/g,'($1°)')}`);
   }
   if(r.type==='mono')r.type='free';
   S.split=String(S.H);S.pw=Math.min(1000,+S.pw||1000);S.model=r.raw||'';S.note2=r.type==='free'?' 앞 곡선 처마(400)는 표준값이에요.':r.type==='step'?' 구간 간격(겹침 500)·지붕 기울기·기둥 위치는 도면에 숫자가 없어 표준값을 썼어요.':r.type==='flow'?' 평평한 구간과 경사 구간이 번갈아 있다고 보고, 계단 경사 30°·기둥 위치는 표준값을 썼어요.':'';
-  S.note=`${DW.some(d=>d.ocr)?'그림 도면은 숫자 인식(OCR)으로 읽어서 틀릴 수 있어요. 꼭 확인해 주세요. ':''}${({stand:'스탠드형',free:'한 줄 기둥 경사 지붕(자유형으로 만듦)',flow:'계단 일체형 (지붕 하나가 계단을 따라 꺾임)',step:'계단형 (구간 '+(r.n||'')+'개, 트러스 없음)'}[r.type])||'아치형'} 구조로 알아봤어요. 읽은 값: ${got.join(', ')||'없음'}.${miss.length?' 못 읽은 값('+miss.join(', ')+')은 기본값을 썼어요.':''} 다르면 아래에서 고치면 3D에 바로 반영돼요.${S.note2||''}`;
+  S.note=`${DW.some(d=>d.ocr)?'그림 도면은 숫자 인식(OCR)으로 읽어서 틀릴 수 있어요. 꼭 확인해 주세요. ':''}${({stand:'스탠드형',free:'한 줄 기둥 경사 지붕(자유형으로 만듦)',flow:'계단 일체형 (지붕 하나가 계단을 따라 꺾임)',step:'계단형 (구간 '+(r.n||'')+'개, 트러스 없음)'}[r.type])||(r.bend?'꺾인 연결통로 (아치형 단면)':'아치형')} 구조로 알아봤어요. 읽은 값: ${got.join(', ')||'없음'}.${miss.length?' 못 읽은 값('+miss.join(', ')+')은 기본값을 썼어요.':''} 다르면 아래에서 고치면 3D에 바로 반영돼요.${S.note2||''}`;
   S.ready=true;S.grid=null;UNDO.length=0;setInputs();all();
   $('recNote').textContent=S.note;$('recNote').hidden=false;$('dims').open=true;
   stage(2);
 }
 
 // ---- 입력
-const NUMK=['feave','flH','flAng','flPy','stN','stP','stD','stHc','stFall','stR','stY1','stY2','W','H','pw','eave','crown','roofR','colIn','hF','rise','y1','y2','fhF','fhB','fyp','fhp','fs0','fsn','ftr','frs'],INK=['feave','flH','flAng','flPy','flRows','fseg','fpos','stN','stP','stD','stHc','stFall','stR','stY1','stY2','W','H','pw','split','site','eave','crown','roofR','colIn','frames','frames2','hF','rise','y1','y2','type','fhF','fhB','fyp','fhp','fcurve','fs0','fsn','ftr','frs'];
+const NUMK=['feave','flH','flAng','flPy','stN','stP','stD','stHc','stFall','stR','stY1','stY2','W','H','pw','eave','crown','roofR','colIn','hF','rise','y1','y2','fhF','fhB','fyp','fhp','fs0','fsn','ftr','frs'],INK=['bend','feave','flH','flAng','flPy','flRows','fseg','fpos','stN','stP','stD','stHc','stFall','stR','stY1','stY2','W','H','pw','split','site','eave','crown','roofR','colIn','frames','frames2','hF','rise','y1','y2','type','fhF','fhB','fyp','fhp','fcurve','fs0','fsn','ftr','frs'];
 let LASTTY=null;
 function tyUI(){const st=S.type==='step';$('mCol').textContent=st?'구간 통째로':'열 단위';$('mCell').textContent=st?'지붕재 한 장씩':'칸 단위';
   if(st&&LASTTY!=='step'&&S.mode!=='cell')setMode('cell');LASTTY=S.type;document.querySelectorAll('#dims [data-ty],#dims [data-ty] [data-ty]').forEach(e=>e.hidden=!e.dataset.ty.split(' ').includes(S.type));renderRows()}
@@ -812,8 +894,12 @@ function archGeo(){
   const sag=(r,y)=>r-Math.sqrt(Math.max(0,r*r-(y-D/2)**2));
   const OT=.1665,Rt=R-OT,dep=.33,Rb=Rt-dep;
   let fr=String(S.frames||'').split(/[,\s]+/).filter(Boolean).map(Number).filter(v=>isFinite(v)&&v>=0&&v<=g.W).map(v=>v/1000);
+  const bend=bendMap(D);
+  if(!fr.length&&bend){const e=Math.min(.5,bend.L[0]/4),e2=Math.min(.5,bend.L[bend.L.length-1]/4),set=new Set();let x=0;
+    bend.L.forEach((l,i)=>{const a=x+(i===0?e:0),b=x+l-(i===bend.L.length-1?e2:0),n=Math.max(1,Math.ceil((b-a)/4-1e-9));for(let k=0;k<=n;k++)set.add(+(a+(b-a)*k/n).toFixed(4));x+=l});fr=[...set].sort((a,b)=>a-b)}
   if(!fr.length){const n=Math.max(1,Math.ceil(Math.max(0,W-1)/6));fr=Array.from({length:n+1},(_,i)=>Math.min(W,.5)+Math.max(0,W-1)*i/n)}
-  return{W,D,Hc,zc,ci,fr,truss:!!S.truss,trussL:!!S.trussL,cw:g.cw,zr:y=>zc-sag(R,y),ztc:y=>zc-OT-sag(Rt,y),zbc:y=>zc-OT-dep-sag(Rb,y)};
+  let fr2=String(S.frames2||'').split(/[,\s]+/).filter(Boolean).map(Number).filter(v=>isFinite(v)).map(v=>v/1000);if(fr2.length!==fr.length)fr2=fr.slice();
+  return{W,D,Hc,zc,ci,fr,fr2,bend,truss:!!S.truss,trussL:!!S.trussL,cw:g.cw,zr:y=>zc-sag(R,y),ztc:y=>zc-OT-sag(Rt,y),zbc:y=>zc-OT-dep-sag(Rb,y)};
 }
 const fx=(str,Wmm)=>String(str||'').split(/[,\s]+/).filter(Boolean).map(Number).filter(v=>isFinite(v)&&v>=0&&v<=Wmm).map(v=>v/1000);
 function standGeo(){
@@ -977,18 +1063,19 @@ function prof(){return wt().zr}
 // 부재 목록 (x: 길이, y: 아치 폭, z: 높이, m 단위) — 지붕재 아래로 가로보·밴딩바가 겹치지 않게 쌓음
 function members(){
   const M=wt();if(M.flow)return flowMembers(M);if(M.step)return stepMembers(M);if(M.free)return freeMembers(M);if(M.stand)return standMembers(M);
-  const {W,D,ci,zr,ztc,zbc,fr}=M,L=[];
+  const {W,D,ci,zr,ztc,zbc,fr,fr2}=M,L=[];
   const cyl=(a,b,r,m)=>L.push({t:'c',a,b,r,m:m||'steel'}),box=(a,b,w,h,m)=>L.push({t:'b',a,b,w,h,m:m||'steel'});
   const NA=Math.max(12,Math.round(D/.2));
-  const arc=(x,y0,y1,zf,fn)=>{for(let i=0;i<NA;i++){const ya=y0+(y1-y0)*i/NA,yb=y0+(y1-y0)*(i+1)/NA;fn([x,ya,zf(ya)],[x,yb,zf(yb)])}};
-  for(const x of fr)for(const y of[ci,D-ci]){const top=ztc(y)-.04,cv=Math.min(1.5,top*.5);
+  const arc=(x,y0,y1,zf,fn)=>{const X=typeof x==='function'?x:()=>x;for(let i=0;i<NA;i++){const ya=y0+(y1-y0)*i/NA,yb=y0+(y1-y0)*(i+1)/NA;fn([X(ya),ya,zf(ya)],[X(yb),yb,zf(yb)])}};
+  const xf=i=>y=>fr[i]+(fr2[i]-fr[i])*(y-ci)/Math.max(.01,D-2*ci);
+  for(let i=0;i<fr.length;i++)for(const y of[ci,D-ci]){const x=y===ci?fr[i]:fr2[i],top=ztc(y)-.04,cv=Math.min(1.5,top*.5);
     cyl([x,y,0],[x,y,top],.0826);cyl([x,y,0],[x,y,cv],.1,'cover');cyl([x,y,cv-.012],[x,y,cv+.012],.106,'trim');cyl([x,y,0],[x,y,.025],.106,'trim');cyl([x,y,top-.01],[x,y,top+.005],.09,'steel')}
-  for(const x of fr){
+  for(let f=0;f<fr.length;f++){const x=xf(f);
     arc(x,.03,D-.03,ztc,(a,b)=>box(a,b,.08,.08));
     if(M.truss){arc(x,ci,D-ci,zbc,(a,b)=>box(a,b,.08,.08));
       const n=Math.max(4,2*Math.round((D-2*ci)/.8));
-      for(let i=0;i<n;i++){const ya=ci+(D-2*ci)*i/n,yb=ci+(D-2*ci)*(i+1)/n,up=i>=n/2;cyl([x,ya,up?zbc(ya)+.04:ztc(ya)-.04],[x,yb,up?ztc(yb)-.04:zbc(yb)+.04],.03175)}
-      for(let i=1;i<n;i++){const y=ci+(D-2*ci)*i/n;cyl([x,y,zbc(y)+.04],[x,y,ztc(y)-.04],.03175)}}
+      for(let i=0;i<n;i++){const ya=ci+(D-2*ci)*i/n,yb=ci+(D-2*ci)*(i+1)/n,up=i>=n/2;cyl([x(ya),ya,up?zbc(ya)+.04:ztc(ya)-.04],[x(yb),yb,up?ztc(yb)-.04:zbc(yb)+.04],.03175)}
+      for(let i=1;i<n;i++){const y=ci+(D-2*ci)*i/n;cyl([x(y),y,zbc(y)+.04],[x(y),y,ztc(y)-.04],.03175)}}
   }
   if(M.trussL)for(const y of[ci,D-ci])lTruss(cyl,box,W,y,ztc(y)-.1);
   // 길이 방향 트러스가 있으면 Z자 가운데 세로재(일자) 자리에 기둥 위와 같은 가로살(곡선 기둥보) 하나
@@ -1050,8 +1137,9 @@ function netTex(w,h){const c=document.createElement('canvas');c.width=c.height=6
 function buildStruct(){
   dispose(T.struct);dispose(T.gnd);const M=wt(),{W,D}=M,grp=new THREE.Group(),R=Math.max(W,D);
   const g0=new THREE.Mesh(new THREE.PlaneGeometry(R*4,R*4),new THREE.MeshStandardMaterial({color:lin('#c9c8c2'),roughness:.95,envMapIntensity:.3}));g0.userData.own=true;g0.receiveShadow=true;g0.rotation.x=-Math.PI/2;g0.visible=!PH.on;T.sc.add(g0);T.gnd=g0;
-  const P=p=>new THREE.Vector3(p[0]-W/2,p[2],p[1]-D/2),X=new THREE.Vector3(1,0,0),Z=new THREE.Vector3(0,0,1),mat={steel:T.steel,trim:T.trim,mold:T.trim,cover:T.cover};
-  for(const m of members()){
+  const B=M.bend,P=B?p=>{const q=B.warp(p[0],p[1]);return new THREE.Vector3(q[0]-B.cx,p[2],-(q[1]-B.cy))}:p=>new THREE.Vector3(p[0]-W/2,p[2],p[1]-D/2),X=new THREE.Vector3(1,0,0),Z=new THREE.Vector3(0,0,1),mat={steel:T.steel,trim:T.trim,mold:T.trim,cover:T.cover};
+  const ML=B?members().flatMap(m=>m.t==='s'?[m]:bendSplit(m,B.js)):members();
+  for(const m of ML){
     if(m.t==='s'){const a=P(m.a),b=P(m.b),o=new THREE.Mesh(T.box,T.conc);o.scale.set(Math.abs(b.x-a.x),Math.abs(b.y-a.y),Math.abs(b.z-a.z));o.position.set((a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2);o.castShadow=o.receiveShadow=true;grp.add(o);continue}
     const a=P(m.a),b=P(m.b),d=new THREE.Vector3().subVectors(b,a),len=d.length();if(len<1e-4)continue;d.normalize();
     let o;
@@ -1062,7 +1150,7 @@ function buildStruct(){
   T.model.add(grp);T.struct=grp;T.top=M.zc;placeSun();
   const key=[W,D,M.zc.toFixed(2)].join();if(key!==T.key){T.key=key;if(PH.on)phDefaults(),applyPH();else fit3D()}
 }
-function fit3D(v){const M=wt(),{W,D,zc}=M,R=Math.max(W,D)+1,t=new THREE.Vector3(0,zc*.5,0);
+function fit3D(v){const M=wt(),{W,D,zc}=M,R=(M.bend?M.bend.ex:Math.max(W,D))+1,t=new THREE.Vector3(0,zc*.5,0);
   // 스탠드형은 낮은 앞쪽(지붕이 떨어지는 쪽)에서 보는 것이 정면, 옆에서 보면 지붕이 앞으로 기울어진 단면이 보임
   // 계단형: 도면 입면도처럼 높은 쪽이 왼쪽에 오게 봄
   const p=M.flow?(v==='top'?[0.001,zc+R*1.7,0.001]:v==='front'?[0,zc*.55,R*1.25]:v==='side'?[R*1.4,zc*.6,0]:[-R*.55,zc+R*.4,R*1.05]):M.step?(v==='top'?[0.001,zc+R*1.7,0.001]:v==='front'?[-R*1.25,zc*.55,0]:v==='side'?[0,zc*.6,R*1.3]:[-R*.8,zc+R*.4,R*.95]):M.stand?(v==='top'?[0.001,zc+R*1.7,-0.001]:v==='front'?[0,zc*.6,-R*1.6]:v==='side'?[R*1.6,zc*.55,0]:[R*.9,zc+R*.45,-R*1.1])
@@ -1097,10 +1185,11 @@ function buildRoof(){
   dispose(T.roof);const g=geo(),W=g.W/1000,D=g.H/1000,z=prof(),grp=new THREE.Group(),gap=.012;
   const xs=[0];g.cw.forEach(v=>xs.push(xs[xs.length-1]+v/1000));const ys=[0];g.rh.forEach(v=>ys.push(ys[ys.length-1]+v/1000));
   for(let r=0;r<ys.length-1;r++)for(let c=0;c<xs.length-1;c++){
+    const B=S.type==='arch'?bendMap(D):null,Q=B?(x,h,y)=>{const q=B.warp(x+W/2,y+D/2);return[q[0]-B.cx,h,-(q[1]-B.cy)]}:(x,h,y)=>[x,h,y];
     const x0=xs[c]+gap-W/2,x1=xs[c+1]-gap-W/2,y0=ys[r]+gap,y1=ys[r+1]-gap,k=Math.max(1,Math.ceil((y1-y0)/(S.type==='free'&&+S.feave>0?.06:.4))),sy=[];
     for(let i=0;i<=k;i++)sy.push(y0+(y1-y0)*i/k);if(D/2>y0&&D/2<y1)sy.push(D/2);sy.sort((a,b)=>a-b);
     const pos=[],uv=[],idx=[];let s=0;
-    sy.forEach((y,i)=>{if(i)s+=Math.hypot(y-sy[i-1],z(y)-z(sy[i-1]));const h=z(y);pos.push(x0,h,y-D/2,x1,h,y-D/2);uv.push(0,s/2,x1-x0,s/2);if(i){const a=(i-1)*2;idx.push(a,a+2,a+1,a+1,a+2,a+3)}});
+    sy.forEach((y,i)=>{if(i)s+=Math.hypot(y-sy[i-1],z(y)-z(sy[i-1]));const h=z(y);pos.push(...Q(x0,h,y-D/2),...Q(x1,h,y-D/2));uv.push(0,s/2,x1-x0,s/2);if(i){const a=(i-1)*2;idx.push(a,a+2,a+1,a+1,a+2,a+3)}});
     const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));bg.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));bg.setIndex(idx);bg.computeVertexNormals();
     const m=new THREE.Mesh(bg,matFor(S.grid[r][c]));m.userData={r,c,top:1};m.castShadow=m.receiveShadow=true;grp.add(m);
     if(String(S.grid[r][c])[0]!=='p'){const u=new THREE.Mesh(bg,T.under);u.userData={r,c};u.receiveShadow=true;grp.add(u)}}

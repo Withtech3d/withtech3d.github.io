@@ -1245,9 +1245,9 @@ function structGroup(){
 function secExt(){const Q=S.secs;if(!Q||Q.length<2)return null;let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9,top=0;
   Q.forEach((q,i)=>{const st=i===S.cur?S:q.st,W=(+st.W||0)/1000,D=(+st.H||0)/1000,ax=(+q.ax||0)/1000,az=(+q.az||0)/1000;x0=Math.min(x0,ax-W/2);x1=Math.max(x1,ax+W/2);z0=Math.min(z0,az-D/2);z1=Math.max(z1,az+D/2);top=Math.max(top,st.type==='stand'?((+st.hF||0)+(+st.rise||0))/1000:st.type==='free'?Math.max(+st.fhB||0,+st.fhF||0,+st.fyp>0?+st.fhp||0:0)/1000:st.type==='arch'?((+st.eave||0)+(+st.crown||0))/1000:3)});
   return{cx:(x0+x1)/2,cz:(z0+z1)/2,W:x1-x0,D:z1-z0,top}}
-function secXf(o,i){const E=secExt();if(!o)return;if(!E){o.position.set(0,0,0);o.scale.set(1,1,1);return}const q=S.secs[i];o.position.set((+q.ax||0)/1000-E.cx,0,(+q.az||0)/1000-E.cz);o.scale.set(1,1,q.flip?-1:1)}
-function buildOthers(){if(T.others){dispose(T.others);T.others=null}if(!secExt())return;const g=new THREE.Group(),keep=snapSec(),k0={roof:T.roof};
-  try{S.secs.forEach((q,i)=>{if(i===S.cur)return;Object.assign(S,cp(q.st));const sg=new THREE.Group();T.roof=null;buildRoof0();const rf=T.roof;T.model.remove(rf);rf.children.forEach(m=>{m.userData={osec:i}});sg.add(rf,structGroup());secXf(sg,i);g.add(sg)})}
+function secXf(o,i,E0){const E=E0||secExt();if(!o)return;if(!E){o.position.set(0,0,0);o.scale.set(1,1,1);return}const q=S.secs[i];o.position.set((+q.ax||0)/1000-E.cx,0,(+q.az||0)/1000-E.cz);o.scale.set(1,1,q.flip?-1:1)}
+function buildOthers(){if(T.others){dispose(T.others);T.others=null}const E=secExt();if(!E)return;const g=new THREE.Group(),keep=snapSec(),k0={roof:T.roof};// 자리는 구간을 바꿔 끼우기 전에 구함
+  try{S.secs.forEach((q,i)=>{if(i===S.cur)return;Object.assign(S,cp(q.st));const sg=new THREE.Group();T.roof=null;buildRoof0();const rf=T.roof;T.model.remove(rf);rf.children.forEach(m=>{m.userData={osec:i}});sg.add(rf,structGroup());secXf(sg,i,E);g.add(sg)})}
   finally{Object.assign(S,keep);T.roof=k0.roof}
   T.model.add(g);T.others=g}
 function buildStruct(){

@@ -265,7 +265,7 @@ body.dragging::after{content:'여기에 놓으면 도면으로 넣어요';positi
       </div>
       <div class="secw"><canvas id="secPrev" width="640" height="460" aria-label="단면 미리보기"></canvas><p>단면 미리보기 — 도면 단면도와 나란히 놓고 비교해 보세요. 왼쪽이 지붕 앞 끝이에요.</p></div>
       <label class="chk" data-ty="stand step flow"><input type="checkbox" id="stairs"> <span data-ty="flow">계단 (지붕을 따라 계단참·계단, 기둥이 그 위에 섬)</span><span data-ty="stand">스탠드 계단 (단 높이 300 · 너비 600, 기둥이 계단 위에 섬)</span><span data-ty="step">계단 (구간을 따라 내려가는 계단, 기둥이 계단 위에 섬)</span></label>
-      <label class="chk" data-ty="arch"><input type="checkbox" id="truss"> 아치 방향 트러스 (상현·하현 ㅁ80×80 + 사재 Ø63.5)</label>
+      <label class="chk" data-ty="arch stand"><input type="checkbox" id="truss"> <span data-ty="arch">아치 방향 트러스</span><span data-ty="stand">폭 방향 트러스 (앞·뒤 기둥 사이 곡선 보)</span> (상현·하현 ㅁ80×80 + 사재 Ø63.5)</label>
       <label class="chk" data-ty="arch stand"><input type="checkbox" id="trussL"> 길이 방향 트러스 (기둥 줄을 따라)</label>
       <p class="hint" data-ty="arch stand free" style="margin:4px 0 0">트러스는 구조계산 기준대로 4m가 넘는 방향에만 자동으로 넣어요. 체크를 바꾸면 그대로 따라요.</p>
       <div class="row" style="margin-top:12px"><button class="btn pri" id="manGo" data-st="1">이 치수로 3D 보기</button><button class="btn" id="xlOut2" type="button">치수 엑셀로 저장</button></div>
@@ -508,7 +508,7 @@ function recolor(){if(T&&T.roof&&!D3.s){buildRoof();D3.r=false}else D3.r=true}
 const maxGap=fr=>{const q=[...(fr||[])].sort((a,b)=>a-b);let g=0;for(let i=1;i<q.length;i++)g=Math.max(g,q[i]-q[i-1]);return g};
 function autoTruss(){if(S.trussManual)return;const H=+S.H||0;
   if(S.type==='arch'){S.truss=H>4000;const M=archGeo(),fc=M.fr.map((x,i)=>(x+M.fr2[i])/2).sort((a,b)=>a-b),cut=[-1e9,...(M.bend?M.bend.js:[]),1e9];let need=false;
-    for(let k=0;k+1<cut.length;k++){const q=fc.filter(x=>x>=cut[k]-.3&&x<=cut[k+1]+.3);if(q.length>=2&&((q[q.length-1]-q[0])/(q.length-1)>4||maxGap(q)>4.5))need=true}S.trussL=need}else if(S.type==='stand')S.trussL=maxGap(standGeo().f1)>4;
+    for(let k=0;k+1<cut.length;k++){const q=fc.filter(x=>x>=cut[k]-.3&&x<=cut[k+1]+.3);if(q.length>=2&&((q[q.length-1]-q[0])/(q.length-1)>4||maxGap(q)>4.5))need=true}S.trussL=need}else if(S.type==='stand'){S.trussL=maxGap(standGeo().f1)>4;S.truss=H>4000}
   else if(S.type==='free'&&S.rows&&S.rows.length){const want=maxGap(freeGeo().rows[0].fr)>4;if(!!S.rows[0].truss!==want){S.rows[0].truss=want;renderRows()}}
   const a=$('truss'),b=$('trussL');if(a)a.checked=!!S.truss;if(b)b.checked=!!S.trussL}
 function all(){{const bs=bendSegs();if(bs){S.W=bs.reduce((a,g)=>a+g.L,0);const w=$('W');if(w)w.value=S.W}}autoTruss();fitGrid();renderPresets();draw();drawSec();renderQty();save();D3.s=D3.r=true;if(T&&T.loop)sync3D()}
@@ -779,11 +779,18 @@ function secPlace(secs){const d=DW.find(d=>secSplit(d)),sp=d&&secSplit(d);
   const num=(k,v,vt)=>{if(!sp)return null;const t=d.tx.find(t=>+String(t.s).replace(/,/g,'')===v&&!!t.v===vt&&sp.who(t.x,t.y)===k);return t||null};
   const A=t=>sp.useY?t.x:t.y,C=t=>sp.useY?t.y:t.x,lab=k=>{const l=sp&&sp.labs.find(l=>l.n===k);return l?C(l):k};
   secs.sort((a,b)=>lab(a.n)-lab(b.n));let c=0;const sc=[];
-  secs.forEach((q,i)=>{const D=+q.st.H||3000,W=+q.st.W||8000;c+=i?(+secs[i-1].st.H||3000)/2+D/2:D/2;q.az=c;q.ax=0;q.flip=i===0&&secs.length>1;
+  // 기둥 한 줄 내민 구간은 낮은 끝(기둥 바깥 몫, 예: 450)이 옆 구간 밑으로 들어가 기둥 줄이 옆 구간 끝에 섬(도면 단면도 2550+450)
+  const cant=q=>q.st.type==='free'&&(q.st.rows||[]).length===1?(+q.st.rows[0].y||0):0;
+  secs.forEach((q,i)=>{const D=+q.st.H||3000,W=+q.st.W||8000;q.flip=i===0&&secs.length>1;c+=i?(+secs[i-1].st.H||3000)/2+D/2-(cant(q)||(i===1&&secs[0].flip?cant(secs[0]):0)):D/2;q.az=c;q.ax=0;
     if(i){const t0=num(secs[i-1].n,+secs[i-1].st.H,!0),t1=num(q.n,D,!0);if(t0&&t1&&C(t1)!==C(t0))sc.push(((+secs[i-1].st.H)+D)/2/(C(t1)-C(t0)))}});
   const k=sc.length?sc.reduce((a,b)=>a+b,0)/sc.length:0,L0=num(secs[0].n,+secs[0].st.W,!1);
   if(k>0&&L0)secs.forEach((q,i)=>{if(!i)return;const t=num(q.n,+q.st.W,!1);if(!t)return;const raw=(A(t)-A(L0))*k,dl=((+q.st.W)-(+secs[0].st.W))/2;
     let best=null;for(const v of[0,dl,-dl])if(best==null||Math.abs(raw-v)<Math.abs(raw-best))best=v;q.ax=Math.abs(raw-best)<=Math.max(300,Math.abs(dl)*.6)?best:Math.round(raw/50)*50});
+  // 기둥 위치가 없는 구간은 옆 구간 기둥 줄에 맞춤(배치도의 기둥 중심선이 두 구간을 지나감)
+  secs.forEach(q=>{const st=q.st,W=+st.W||0,has=st.type==='free'?(st.rows||[]).some(r=>String(r.frames||'').trim()):String(st.frames||'').trim();if(has||!W)return;
+    const nb=secs.filter(o=>o!==q&&String(o.st.type==='free'?((o.st.rows||[])[0]||{}).frames||'':o.st.frames||'').trim()).sort((a,b)=>Math.abs(a.az-q.az)-Math.abs(b.az-q.az))[0];if(!nb)return;
+    const fr=String(nb.st.type==='free'?nb.st.rows[0].frames:nb.st.frames).split(/[,\s]+/).map(Number).filter(isFinite),loc=fr.map(f=>Math.round(f-(+nb.st.W)/2+(nb.ax||0)-(q.ax||0)+W/2)).filter(v=>v>=0&&v<=W);if(loc.length<2)return;
+    if(st.type==='free')st.rows.forEach(r=>r.frames=loc.join(','));else{st.frames=loc.join(',');st.frames2=st.frames2?st.frames2:loc.join(',')}});
   return secs}
 const SECK=()=>[...INK.filter(k=>k!=='site'),'grid','rows','truss','trussL','trussManual','model','stairs','fstairs','note','note2'];
 const cp=o=>JSON.parse(JSON.stringify(o));
@@ -1198,6 +1205,11 @@ function standMembers(M){
   // 큰 보: 기둥 줄마다 단면 방향 곡선 보
   const fs=[...new Set([...f1,...f2].map(v=>+v.toFixed(3)))];
   for(const x of fs)arc(x,.12,D-.06,gz,(a,b)=>cyl(a,b,.0635));
+  // 폭 방향 트러스(단면 폭 4m 초과): 큰 보가 상현, 앞·뒤 기둥 사이에 하현(ㅁ80×80)과 Z자 사재 — 왼쪽 칸 \, 오른쪽 칸 /, 칸마다 세로재
+  if(S.truss){const th=.45,bz=y=>gz(y)-.0635-th,ya0=y1,yb0=y2,n=Math.max(4,2*Math.round((yb0-ya0)/th/2));
+    for(const x of fs){arc(x,ya0,yb0,bz,(a,b)=>box(a,b,.08,.08));
+      for(let i=0;i<n;i++){const ya=ya0+(yb0-ya0)*i/n,yb=ya0+(yb0-ya0)*(i+1)/n,up=i>=n/2;cyl([x,ya,up?bz(ya)+.04:gz(ya)-.04],[x,yb,up?gz(yb)-.04:bz(yb)+.04],.03175)}
+      for(let i=1;i<n;i++){const y=ya0+(yb0-ya0)*i/n;cyl([x,y,bz(y)+.04],[x,y,gz(y)-.04],.03175)}}}
   // 트러스가 있으면 Z자 가운데 세로재(일자) 자리에 같은 가로살
   if(S.trussL!==false&&!fs.some(x=>Math.abs(x-W/2)<.05))arc(W/2,.12,D-.06,gz,(a,b)=>cyl(a,b,.0635));
   // 기둥 + 기둥커버

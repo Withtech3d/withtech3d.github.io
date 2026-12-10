@@ -75,6 +75,7 @@ input[type=text],input[type=number],select{width:100%;font:inherit;font-size:16p
 .myw{position:relative;display:grid}.myx{position:absolute;top:-6px;right:2px;width:24px;height:24px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--mut);cursor:pointer;font-size:14px;line-height:1}input[type=color]{width:56px;height:44px;padding:2px;border:1px solid var(--line);border-radius:8px;background:var(--panel);margin-top:3px}
 .pres{display:grid;gap:8px}.pbtn{display:flex;align-items:center;gap:10px;font:inherit;font-size:15px;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);cursor:pointer;text-align:left}.pbtn:hover{border-color:var(--ink)}.pbtn .bar8{display:flex;width:96px;height:22px;border-radius:5px;overflow:hidden;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}.pbtn .bar8 i{flex:1}
 .vtools{position:absolute;left:8px;right:8px;bottom:8px;z-index:3;display:flex;align-items:center;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px}
+.vsites{position:absolute;left:8px;right:8px;top:8px;z-index:3;display:flex;align-items:center;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px}.vsites::-webkit-scrollbar{display:none}.vsites .vbtn[aria-pressed=true]{background:#1f5fd1;color:#fff;border-color:#1f5fd1}
 .vtools::-webkit-scrollbar,.vrow::-webkit-scrollbar{display:none}
 .vbtn{flex:none;font:inherit;font-size:14px;font-weight:500;min-height:42px;padding:0 13px;border-radius:10px;border:1px solid rgba(0,0,0,.08);background:rgba(255,255,255,.94);color:#16273a;cursor:pointer;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.12)}
 .vbtn[aria-expanded=true]{background:#16273a;color:#fff}.vbtn:focus-visible,.sw2:focus-visible,.pill:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
@@ -146,6 +147,7 @@ body.dragging::after{content:'여기에 놓으면 도면으로 넣어요';positi
     <div class="paper" id="view3">
       <div id="v3">
         <div id="v3msg" hidden></div>
+        <div class="vsites" id="siteTabs" data-st="2" role="group" aria-label="차양 고르기" hidden></div>
         <div class="vpal" id="vpal" hidden>
           <div class="vrow"><span class="vtag">추천</span><div class="vrow" id="vpres"></div></div>
           <div class="vrow" id="vsws" role="group" aria-label="지붕 색상"></div>
@@ -339,6 +341,9 @@ const cssBg=c=>c.wood?`url(${tex(c).toDataURL()})`:c.c;
 
 // ---- 상태
 let S={W:8000,H:3000,pw:1000,split:'3000',site:'',mode:'col',sel:'br',grid:null,pattern:[{c:'br',n:3},{c:'or',n:3},{c:'ch',n:2}],type:'stand',fhF:3000,fhB:3700,fyp:2400,fhp:3750,fcurve:'curve',fstairs:true,fs0:790,fsn:4,ftr:600,frs:300,rows:[{y:1100,base:'',d:165.2,frames:'',truss:true},{y:2300,base:'',d:127,frames:'',truss:false}],eave:2600,crown:940,roofR:7073.5,colIn:500,frames:'',frames2:'',hF:3000,rise:750,y1:1100,y2:2300,truss:true,pdf3d:true,pdfDraw:true,ready:false,note:'',pdfSite:true};
+let SITES=null,SITE=-1;// 위치가 다른 차양 여럿: [{name,items,st,dw}]
+function renderSites(){const b=$('siteTabs');if(!b)return;const on=!!(SITES&&SITES.length>1);b.hidden=!on;if(!on){b.innerHTML='';return}
+  b.innerHTML=SITES.map((q,i)=>`<button type="button" class="vbtn" data-site="${i}" aria-pressed="${i===SITE}">${esc(q.name)}</button>`).join('');b.querySelectorAll('[data-site]').forEach(x=>x.onclick=()=>CX.siteGo(+x.dataset.site))}
 const DW=[];const PDFS={};const D3={s:true,r:true};let T=null;
 const LIB={};const lib=src=>LIB[src]||(LIB[src]=new Promise((res,rej)=>{const e=document.createElement('script');e.src=src;e.onload=res;e.onerror=()=>{delete LIB[src];rej(new Error('load'))};document.head.appendChild(e)}));
 
@@ -564,7 +569,7 @@ async function readFile(f){
     await pg.render({canvasContext:g,viewport:v}).promise;return{name:f.name,src:c.toDataURL('image/jpeg',.9),text:text.trim()?text.slice(0,20000):'',vtext:vtext.slice(0,5000),ang,nums,circ,scale,dims,tx}}
   if(!f.type.startsWith('image/'))throw new Error('type');
   const src=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(f)});return{name:f.name,src,text:'',vtext:''}}
-async function addFiles(files){
+async function addFiles(files){if(SITES&&[...files].some(f=>!CX.isCad(f))){SITES=null;SITE=-1;renderSites()}
   const cad=[...files].filter(CX.isCad);if(cad.length){for(const f of cad)await CX.importFile(f);files=[...files].filter(f=>!CX.isCad(f));if(!files.length)return}
   const list=[...files].slice(0,3-DW.length);if(!list.length){ovMsg('도면은 3장까지 넣을 수 있어요.');return}
   if(ST!==1)stage(1);$('ov').classList.remove('idle');$('ovT').textContent='도면 읽는 중…';ovMsg('파일을 열고 있어요.');
@@ -572,7 +577,7 @@ async function addFiles(files){
   renderFiles();recognize();
 }
 document.querySelectorAll('input[data-add]').forEach(inp=>inp.addEventListener('change',()=>{const fs=[...inp.files];inp.value='';if(fs.length)addFiles(fs)}));
-document.addEventListener('click',e=>{const b=e.target.closest('[data-rmd]');if(!b)return;e.preventDefault();DW.splice(+b.dataset.rmd,1);renderFiles();if(!DW.length){S.ready=false;stage(1)}else if(ST===1)ovState()});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-rmd]');if(!b)return;e.preventDefault();DW.splice(+b.dataset.rmd,1);if(SITES){SITES=null;SITE=-1;renderSites()}renderFiles();if(!DW.length){S.ready=false;stage(1)}else if(ST===1)ovState()});
 // ---- 도면 인식 (무료: CAD PDF 안의 글자에서 치수를 읽어 구조 형식에 맞게 채움)
 let READING=null;
 function ovMsg(t){$('ovP').textContent=t}
@@ -759,11 +764,13 @@ function secParse(L){const r0=parseDwg(L);
   const plan=L.filter(d=>d.plan||/배\s*치\s*도|평\s*면\s*도(?!\s*의)/.test(d.text||'')),sect=L.filter(d=>!plan.includes(d));
   const nv=d=>(d.tx||[]).filter(t=>/^\d{1,3}(,\d{3})+$|^\d{2,5}$/.test(t.s)).map(t=>({v:+t.s.replace(/,/g,''),x:t.x,y:t.y,vt:!!t.v}));
   const P=plan.flatMap(nv),Q=sect.flatMap(nv);if(!P.length||!Q.length)return r0;
-  const hz=P.filter(t=>!t.vt),len=Math.max(...hz.map(t=>t.v)),span=Math.max(0,...P.filter(t=>t.vt&&t.v<len).map(t=>t.v))||(r0&&r0.span);if(!len||!span)return r0;
-  // 기둥 간격: 배치도에서 한 줄로 나란히 적힌 치수의 합 = 길이 (예: 400+3000+3500+3800+300=11000)
-  let frames=null;{const ys=P.map(t=>t.y),tol=(Math.max(...ys)-Math.min(...ys)||1)*.02,grp=[];
-    for(const t of hz.filter(t=>t.v<len)){let g=grp.find(g=>Math.abs(g[0].y-t.y)<=tol);if(!g)grp.push(g=[]);g.push(t)}
-    for(const g of grp){g.sort((a,b)=>a.x-b.x);if(g.length>=3&&g.reduce((a,t)=>a+t.v,0)===len){const c=[];let x=0;for(let i=0;i<g.length-1;i++){x+=g[i].v;c.push(x)}frames=c;break}}}
+  // 길이 = 배치도에서 가장 큰 치수(가로·세로 어느 쪽이든), 폭 = 그와 다른 방향의 가장 큰 치수
+  const L0=P.reduce((a,t)=>t.v>a.v?t:a,P[0]),lv=L0.vt,len=L0.v,hz=P.filter(t=>t.vt===lv),span=Math.max(0,...P.filter(t=>t.vt!==lv&&t.v<len).map(t=>t.v))||(r0&&r0.span);if(!len||!span)return r0;
+  // 기둥 간격: 배치도에서 한 줄로 나란히 적힌 치수의 합 = 길이 (예: 400+3000+3500+3800+300=11000, 세로로 적힌 500+5100+500=6100)
+  const ac=t=>lv?t.y:t.x,pc=t=>lv?t.x:t.y;
+  let frames=null;{const ys=P.map(pc),tol=(Math.max(...ys)-Math.min(...ys)||1)*.02,grp=[];
+    for(const t of hz.filter(t=>t.v<len)){let g=grp.find(g=>Math.abs(pc(g[0])-pc(t))<=tol);if(!g)grp.push(g=[]);g.push(t)}
+    for(const g of grp){g.sort((a,b)=>ac(a)-ac(b));if(g.length>=3&&g.reduce((a,t)=>a+t.v,0)===len){const c=[];let x=0;for(let i=0;i<g.length-1;i++){x+=g[i].v;c.push(x)}frames=c;break}}}
   // 단면도: 세로 치수 = 높이, 가로 치수 중 둘의 합 = 폭이면 그 나눔이 기둥 위치(작은 쪽이 낮은 앞 끝~기둥)
   const H=[...new Set(Q.filter(t=>t.vt&&t.v>=1500&&t.v<=6000&&t.v!==span).map(t=>t.v))].sort((a,b)=>a-b),hq=[...new Set(Q.filter(t=>!t.vt).map(t=>t.v))];
   let parts=null;for(const a of hq)for(const b of hq)if(!parts&&a<b&&a+b===span)parts=[a,b];
@@ -772,8 +779,10 @@ function secParse(L){const r0=parseDwg(L);
   const raw=(st.match(/WT\s*-?\s*\d{3}[A-Z]?/i)||(r0&&[r0.raw])||[''])[0];
   const hB=H.length?H[H.length-1]:null,hF=H.length>=2?H[0]:hB?hB-1000:null,rise=hB&&hF?hB-hF:null;
   if(parts)return{sec:1,raw,type:'mono',len,span,rowY:parts[0],rowD:dia,hF,rise,frames,std:H.length<2?['앞쪽 높이']:[]};
-  const off=hq.filter(v=>v>=200&&v<1000&&!ghost.has(v)).sort((a,b)=>a-b)[0]||500,back=Math.max(off+300,span-200);
-  return{sec:1,raw,type:'stand',len,span,hF,rise,parts:[off,back-off],frames:frames||null,frames2:frames||null,rowD:dia,std:[...(H.length<2?['앞쪽 높이(뒤보다 1000 낮게)']:[]),'뒤 기둥 위치(뒤 끝에서 200)']}}
+  // 폭 = 앞 여유 + 기둥 사이 + 뒤 여유(예: 500+2500+500=3500)면 그 자리에 앞·뒤 기둥
+  let p3=null;for(const a of hq)for(const b of hq)if(!p3&&a<b&&2*a+b===span)p3=[a,a+b];
+  const off=p3?p3[0]:hq.filter(v=>v>=200&&v<1000&&!ghost.has(v)).sort((a,b)=>a-b)[0]||500,back=p3?p3[1]:Math.max(off+300,span-200);
+  return{sec:1,raw,type:'stand',len,span,hF,rise,parts:[off,back-off],frames:frames||null,frames2:frames||null,rowD:dia,std:[...(H.length<2?['앞쪽 높이(뒤보다 1000 낮게)']:[]),...(p3?[]:['뒤 기둥 위치(뒤 끝에서 200)'])]}}
 // 배치도에서 구간끼리 놓인 자리: 구간 이름표가 늘어선 방향으로 붙여 놓고(폭 방향), 길이 치수 글자 위치로 좌우 어긋남을 구함
 function secPlace(secs){const d=DW.find(d=>secSplit(d)),sp=d&&secSplit(d);
   const num=(k,v,vt)=>{if(!sp)return null;const t=d.tx.find(t=>+String(t.s).replace(/,/g,'')===v&&!!t.v===vt&&sp.who(t.x,t.y)===k);return t||null};
@@ -796,7 +805,7 @@ const SECK=()=>[...INK.filter(k=>k!=='site'),'grid','rows','truss','trussL','tru
 const cp=o=>JSON.parse(JSON.stringify(o));
 const snapSec=()=>cp(Object.fromEntries(SECK().map(k=>[k,S[k]])));
 function secStore(){if(S.secs&&S.secs[S.cur])S.secs[S.cur].st=snapSec()}
-function secNoteShow(){const n=$('recNote');n.textContent=(S.secs?S.secNote+' ':'')+(S.note||'');n.hidden=!n.textContent.trim()}
+function secNoteShow(){const n=$('recNote');n.textContent=(SITES&&SITES[SITE]?`이 파일에는 위치가 다른 차양이 ${SITES.length}개 있어서 따로 만들었어요. 3D 위 버튼으로 바꿔 보세요. 지금: ${SITES[SITE].name}. `:'')+(S.secs?S.secNote+' ':'')+(S.note||'');n.hidden=!n.textContent.trim()}
 function secGo(i){if(!S.secs||i===S.cur||!S.secs[i])return;secStore();S.cur=i;Object.assign(S,cp(S.secs[i].st));UNDO.length=0;setInputs();all();secNoteShow();renderSecs()}
 function renderSecs(){const box=$('secTabs');if(!box)return;const on=!!(S.secs&&S.secs.length>1);box.hidden=!on;if(!on){box.innerHTML='';return}
   const q=S.secs[S.cur];box.innerHTML=`<div class="seg" role="group" aria-label="고칠 구간">${S.secs.map((x,i)=>`<button type="button" data-sec="${i}" aria-pressed="${i===S.cur}">${esc(x.name)}</button>`).join('')}</div>
@@ -824,6 +833,8 @@ async function recognize(){
   renderFiles();
 
   {const ns=secNums();if(ns.length>=2&&await recognizeSecs(ns))return}
+  // 위치가 다른 차양 여럿 중 하나(배치도+단면도 묶음): 아치형이 아니면 배치도 길이·기둥 간격과 단면도 높이·기둥 자리로 읽음
+  if(SITES&&SITES[SITE]){const r0=parseDwg();if(r0&&r0.type!=='arch'){const r=secParse(DW);if(r&&r.sec){applyRec(r);return}}}
   const r=parseDwg();
   if(!r||(!r.span&&!r.len)){
     // 숫자를 못 읽으면 형식만 골라 받고, 그 형식의 기본 치수로 3D를 먼저 보여 줌
@@ -867,7 +878,7 @@ function applyRec(r,quiet){
   S.note=`${DW.some(d=>d.ocr)?'그림 도면은 숫자 인식(OCR)으로 읽어서 틀릴 수 있어요. 꼭 확인해 주세요. ':''}${({stand:'스탠드형',free:'한 줄 기둥 경사 지붕(자유형으로 만듦)',flow:'계단 일체형 (지붕 하나가 계단을 따라 꺾임)',step:'계단형 (구간 '+(r.n||'')+'개, 트러스 없음)'}[r.type])||(r.bend?'꺾인 연결통로 (아치형 단면)':'아치형')} 구조로 알아봤어요. 읽은 값: ${got.join(', ')||'없음'}.${miss.length?' 못 읽은 값('+miss.join(', ')+')은 기본값을 썼어요.':''} 다르면 아래에서 고치면 3D에 바로 반영돼요.${S.note2||''}`;
   if(quiet){S.grid=null;autoTruss();fitGrid();return}
   S.ready=true;S.grid=null;UNDO.length=0;setInputs();all();
-  $('recNote').textContent=S.note;$('recNote').hidden=false;$('dims').open=true;
+  secNoteShow();$('dims').open=true;
   stage(2);
 }
 
@@ -1699,7 +1710,7 @@ function apply(put,grid,note){S.secs=null;
   S.ready=true;S.grid=null;UNDO.length=0;fitGrid();
   if(grid&&grid.length){S.grid=S.grid.map((row,r)=>row.map((id,c)=>(grid[r]&&grid[r][c])||(grid[grid.length-1]&&grid[grid.length-1][c])||id))}
   S.note=note;setInputs();all();$('recNote').textContent=note;$('recNote').hidden=false;$('dims').open=true;stage(2)}
-async function importFile(f){
+async function importFile(f){SITES=null;SITE=-1;renderSites();
   const ext=(f.name.split('.').pop()||'').toLowerCase();
   if(ST!==1)stage(1);$('ov').classList.remove('idle');$('ovT').textContent=f.name+' 읽는 중…';ovMsg(ext==='dxf'||ext==='dwg'?'CAD 도면에서 지붕 외곽과 기둥을 찾고 있어요.':'엑셀에서 치수를 읽고 있어요.');
   try{
@@ -1718,6 +1729,7 @@ async function importFile(f){
       if(!n&&!grid){
         // 치수표가 없으면 견적서·도면 엑셀로 보고 시트에 붙은 도면 그림을 꺼냄
         const all0=await xlsDrawings(buf),hasE=all0.some(p=>p.kind==='emf'),pics=all0.filter(p=>p.kind==='emf'||p.kind==='img'&&(!hasE||/도면|평면|입면|단면|정면|측면|dwg|cad/i.test(p.sheet)));let added=0;
+        {const ds=pics.filter(p=>p.kind==='emf').map(p=>({name:`${f.name} · ${p.sheet}`,d:emfDrawing(p.data)})).filter(x=>x.d.n>=3),G=siteGroups(ds);if(G.length>=2){await openSites(G);return}}
         for(const p of pics){if(DW.length>=3)break;
           if(p.kind==='emf'){const d=emfDrawing(p.data);if(d.n<3)continue;await addDrawing(`${f.name} · ${p.sheet}`,d,true);added++}
           else{const url=URL.createObjectURL(new Blob([p.data],{type:p.mime})),im=await new Promise(res=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src=url});if(!im||im.width<900)continue;
@@ -1728,6 +1740,19 @@ async function importFile(f){
     }
   }catch(e){ovState();$('ovT').textContent='파일을 읽지 못했어요';ovMsg(e.message||'파일 형식을 확인해 주세요.')}
 }
+// 한 엑셀에 위치가 다른 차양이 여럿(배치도가 따로 따로, 예: 야외 학습장 + 분리수거장 앞) → 차양마다 따로 3D, 위 버튼으로 바꿔 봄
+// 배치도마다 한 묶음: 뒤따르는 단면도는 물품식별번호가 같은 배치도, 없으면 바로 앞 배치도에 붙임. 차양이 아닌 묶음(데크 등)은 뺌
+// 같은 차양을 나눠 설치(차양 1구간·2구간)하는 도면은 배치도가 하나라 그대로 한 3D(구간 함께 보기)
+function siteGroups(list){const isPlan=d=>/배\s*치\s*도|평\s*면\s*도(?!\s*의)/.test(d.text||''),idOf=d=>((d.text||'').match(/(^|\D)(\d{8})(?!\d)/)||[])[2]||'';const G=[],pre=[];
+  for(const x of list){if(isPlan(x.d)){G.push({id:idOf(x.d),items:[...pre.splice(0),x]});continue}const id=idOf(x.d),g=(id&&G.find(g=>g.id===id))||G[G.length-1];if(g)g.items.push(x);else pre.push(x)}
+  const ok=G.filter(g=>{const t=g.items.map(x=>x.d.text).join(' ');return/차\s*양|지\s*붕\s*재/.test(t)&&!(/데\s*크/.test(t)&&!/지\s*붕\s*재/.test(t))});
+  return new Set(ok.map(g=>g.id)).size>=2?ok:[]}
+function siteName(g,i){for(const x of g.items){const t=(x.d.tx||[]).map(t=>t.s.trim()).filter(t=>/차\s*양|학습장|수거장|통로|스탠드|주차/.test(t)&&!/^※|배\s*치\s*도|구\s*간$/.test(t)&&!/^차\s*양$/.test(t)&&t.length<=30).sort((a,b)=>b.length-a.length)[0];if(t)return t.replace(/^\d+\s*\.\s*/,'')}return`차양 ${i+1}`}
+async function openSites(G){SITES=G.map((g,i)=>({name:siteName(g,i),items:g.items.slice(0,3),st:null,dw:null}));SITE=-1;await siteGo(0)}
+async function siteGo(i){if(!SITES||!SITES[i]||i===SITE)return;const cur=SITES[SITE];if(cur){secStore();cur.st=cp(S);cur.dw=DW.slice()}
+  SITE=i;const q=SITES[i];DW.length=0;renderSites();
+  if(q.dw){DW.push(...q.dw);renderFiles();Object.assign(S,cp(q.st));UNDO.length=0;setInputs();all();secNoteShow();stage(2);return}
+  for(const x of q.items)await addDrawing(x.name,x.d,true);renderFiles();await recognize();renderSites()}
 async function addDrawing(name,d,quiet){
   const img=d.src?await new Promise(res=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>res(null);im.src=d.src}):null;
   DW.push({name,src:d.src||'',text:d.text||' ',vtext:d.vtext,items:d.items,tx:d.tx,stairs:d.stairs,img,cad:1});renderFiles();if(!quiet)await recognize()}
@@ -1742,7 +1767,7 @@ const base=()=>(S.site||'차양').replace(/[\\/:*?"<>|]/g,'').trim()||'차양';
 async function dl(kind,btn){if(btn)btn.disabled=true;msg(kind==='dxf'?'CAD 도면 만드는 중…':'엑셀 만드는 중…');
   try{if(kind==='dxf')await give(base()+'_색상표_도면.dxf',new Blob([toDxf()],{type:'application/dxf'}));else await give(base()+'_색상표.xlsx',await toXlsx())}
   catch(e){msg(e.message||'파일을 만들지 못했어요.')}finally{if(btn)btn.disabled=false}}
-return{isCad,importFile,dl,toDxf,fromXlsx,dxfDrawing,emfDrawing,xlsDrawings};
+return{isCad,importFile,dl,toDxf,fromXlsx,dxfDrawing,emfDrawing,xlsDrawings,siteGo};
 })();
 
 // ---- 끌어다 놓기: 화면 어디에 놓아도 도면으로 받음

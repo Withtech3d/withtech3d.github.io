@@ -804,17 +804,46 @@ function secGeoPlan(secs){const d=DW.find(d=>d.segs&&d.segs.length&&secSplit(d))
       const a=A.a,ux=Math.cos(a),uy=Math.sin(a),sep=Math.abs(-uy*(A.mx-B.mx)+ux*(A.my-B.my));if(sep<5)continue;
       const pr=s=>{const t1=ux*s.q[0]+uy*s.q[1],t2=ux*s.q[2]+uy*s.q[3];return[Math.min(t1,t2),Math.max(t1,t2)]},[a0,a1]=pr(A),[b0,b1]=pr(B),ov=Math.min(a1,b1)-Math.max(a0,b0);if(ov<.6*Math.min(A.l,B.l))continue;
       const la=(A.l+B.l)/2,e=Math.abs(la/sep/(Lm/Dm)-1);if(e>.15)continue;
-      const cx=(A.q[0]+A.q[2]+B.q[0]+B.q[2])/4,cy=(A.q[1]+A.q[3]+B.q[1]+B.q[3])/4;if(sp.who(cx,cy)!==q.n)continue;
+      const Lg=A.l>=B.l?A:B,tm=(ux*(Lg.q[0]+Lg.q[2])+uy*(Lg.q[1]+Lg.q[3]))/2,nm=(-uy*(A.mx+B.mx)+ux*(A.my+B.my))/2,cx=ux*tm-uy*nm,cy=uy*tm+ux*nm;if(sp.who(cx,cy)!==q.n)continue;
       let aa=(A.a*A.l+(Math.abs(A.a-B.a)>Math.PI/2?B.a+(B.a<A.a?Math.PI:-Math.PI):B.a)*B.l)/(A.l+B.l);
       cs.push({sep,la,cx,cy,a:aa,k:sep/Dm,e})}
     if(!cs.length)return false;C.push(cs)}
   // 축척이 모든 구간에서 같은 후보끼리 고름 (건물 선 같은 엉뚱한 나란한 선은 축척이 안 맞음)
   const near=(a,b)=>Math.abs(a/b-1)<.05;let kb=null,sb=-1;for(const cs of C)for(const c of cs){let n=0,er=0;for(const o of C){const m=o.filter(x=>near(x.k,c.k));if(m.length){n++;er+=Math.min(...m.map(x=>x.e))}}const sc=n*10-er;if(sc>sb){sb=sc;kb=c.k}}
   const G=[];for(const cs of C){const m=cs.filter(x=>near(x.k,kb)).sort((a,b)=>a.e-b.e||b.la-a.la);if(!m.length)return false;G.push(m[0])}
-  const k=G.reduce((s,g)=>s+g.k,0)/G.length,a0=G[0].a,c0=Math.cos(a0),s0=Math.sin(a0);
+  const k=G.reduce((s,g)=>s+g.k,0)/G.length,a0=G[0].a,c0=Math.cos(a0),s0=Math.sin(a0);secPostsPlan(secs,G,k,d);
   secs.forEach((q,i)=>{const g=G[i],dx=(g.cx-G[0].cx)/k,dy=(g.cy-G[0].cy)/k;let r=(g.a-a0)*180/Math.PI;while(r>90)r-=180;while(r<=-90)r+=180;
     q.ax=Math.round((c0*dx+s0*dy)/50)*50;q.az=Math.round((-s0*dx+c0*dy)/50)*50;q.rot=Math.round(r*10)/10;q.flip=false});
   return true}
+// 배치도 점선(기둥 중심선) 찾기: 짧은 선분이 한 줄로 이어진 것
+function dashLines(segs){const D=[],seen=new Set();for(const q of segs){const l=Math.hypot(q[2]-q[0],q[3]-q[1]);if(l<1||l>40)continue;const key=[q[0],q[1],q[2],q[3]].join()+'|'+[q[2],q[3],q[0],q[1]].join();const k1=[q[0],q[1],q[2],q[3]].join(),k2=[q[2],q[3],q[0],q[1]].join();if(seen.has(k1)||seen.has(k2))continue;seen.add(k1);
+    let a=Math.atan2(q[3]-q[1],q[2]-q[0]);a=((a%Math.PI)+Math.PI)%Math.PI;D.push({q,a,mx:(q[0]+q[2])/2,my:(q[1]+q[3])/2})}
+  if(D.length>4000)return[];const P=D.map((_,i)=>i),f=i=>{while(P[i]!==i){P[i]=P[P[i]];i=P[i]}return i},dA=(x,y)=>{const t=Math.abs(x-y)%Math.PI;return Math.min(t,Math.PI-t)};
+  for(let i=0;i<D.length;i++){const A=D[i],ux=Math.cos(A.a),uy=Math.sin(A.a);for(let j=i+1;j<D.length;j++){const B=D[j];if(dA(A.a,B.a)>.087)continue;const dx=B.mx-A.mx,dy=B.my-A.my;if(Math.abs(-uy*dx+ux*dy)>2.5||Math.abs(ux*dx+uy*dy)>45)continue;P[f(i)]=f(j)}}
+  const G={};D.forEach((s,i)=>(G[f(i)]=G[f(i)]||[]).push(s));const out=[];
+  for(const g of Object.values(G)){if(g.length<5)continue;const pts=g.flatMap(s=>[[s.q[0],s.q[1]],[s.q[2],s.q[3]]]),mx=pts.reduce((a,p)=>a+p[0],0)/pts.length,my=pts.reduce((a,p)=>a+p[1],0)/pts.length;let xx=0,yy=0,xy=0;for(const p of pts){xx+=(p[0]-mx)**2;yy+=(p[1]-my)**2;xy+=(p[0]-mx)*(p[1]-my)}
+    const a=((.5*Math.atan2(2*xy,xx-yy))%Math.PI+Math.PI)%Math.PI,ts=pts.map(p=>(p[0]-mx)*Math.cos(a)+(p[1]-my)*Math.sin(a));out.push({a,mx,my,n:g.length,e0:[mx+Math.min(...ts)*Math.cos(a),my+Math.min(...ts)*Math.sin(a)],e1:[mx+Math.max(...ts)*Math.cos(a),my+Math.max(...ts)*Math.sin(a)]})}
+  return out}
+// 구간마다 기둥 = 길이 방향 기둥 중심선 × 가로 기둥 줄이 만나는 자리. 두 구간 기둥이 1m 안에 겹치면 한 기둥(높은 구간 것)을 같이 씀
+function secPostsPlan(secs,G,k,d){const Ls=dashLines(d.segs);if(Ls.length<2)return;const dA=(x,y)=>{const t=Math.abs(x-y)%Math.PI;return Math.min(t,Math.PI-t)};
+  const X=(L1,L2)=>{const c1=Math.cos(L1.a),s1=Math.sin(L1.a),c2=Math.cos(L2.a),s2=Math.sin(L2.a),den=c1*s2-s1*c2;if(Math.abs(den)<1e-6)return null;const t=((L2.mx-L1.mx)*s2-(L2.my-L1.my)*c2)/den;return[L1.mx+t*c1,L1.my+t*s1]};
+  const PS=secs.map((q,i)=>{const g=G[i],W=+q.st.W,D=+q.st.H,ux=Math.cos(g.a),uy=Math.sin(g.a),loc=p=>[(ux*(p[0]-g.cx)+uy*(p[1]-g.cy))/k+W/2,(-uy*(p[0]-g.cx)+ux*(p[1]-g.cy))/k];
+    const al=Ls.filter(l=>dA(l.a,g.a)<.06).map(l=>({l,z:loc([l.mx,l.my])[1]})).filter(o=>Math.abs(o.z)>D*.25&&Math.abs(o.z)<D/2-50);
+    const neg=al.filter(o=>o.z<0).sort((a,b)=>b.l.n-a.l.n)[0],pos=al.filter(o=>o.z>0).sort((a,b)=>b.l.n-a.l.n)[0];if(!neg||!pos)return null;
+    const ac=Ls.filter(l=>dA(l.a,g.a+Math.PI/2)<.27),side=o=>ac.map(r=>{const p=X(o.l,r);if(!p)return null;const [x]=loc(p);return x>=-W*.015&&x<=W*1.015?{x:Math.max(0,Math.min(W,x)),p,r}:null}).filter(Boolean).sort((a,b)=>a.x-b.x);
+    const A=side(neg),B=side(pos);let rows=[];for(const a of A){const b=B.find(b=>b.r===a.r);if(b)rows.push({a,b,dev:dA(a.r.a,g.a+Math.PI/2)})}
+    // 1.5m 안에 줄이 여럿이면(옆 구간 선이 지나감) 이 구간에 가장 직각인 줄만
+    rows.sort((p,q)=>(p.a.x+p.b.x)-(q.a.x+q.b.x));const kept=[];for(const rw of rows){const c=kept.find(o=>Math.abs((o.a.x+o.b.x)/2-(rw.a.x+rw.b.x)/2)<1500);if(!c)kept.push(rw);else if(rw.dev<c.dev-.02)kept[kept.indexOf(c)]=rw}rows=kept;
+    // 끝에 기둥 줄 점선이 없으면 길이 방향 기둥 중심선이 끝나는 자리에 기둥 (2m 넘게 남을 때)
+    if(rows.length){const ends=o=>[o.l.e0,o.l.e1].map(p=>loc(p)[0]),ea=ends(neg),eb=ends(pos),c=v=>Math.max(0,Math.min(W,v)),f=rows[0],l=rows[rows.length-1];
+      if(Math.min(Math.max(...ea),Math.max(...eb))-Math.max(l.a.x,l.b.x)>2000)rows.push({a:{x:c(Math.max(...ea))},b:{x:c(Math.max(...eb))},end:1});if(Math.min(f.a.x,f.b.x)-Math.max(Math.min(...ea),Math.min(...eb))>2000)rows.unshift({a:{x:c(Math.min(...ea))},b:{x:c(Math.min(...eb))},end:1});
+      const P=x=>[g.cx+(x-W/2)*k*ux,g.cy+(x-W/2)*k*uy];rows.forEach(rw=>{if(rw.end){rw.a.p=[P(rw.a.x)[0]-uy*neg.z*k,P(rw.a.x)[1]+ux*neg.z*k];rw.b.p=[P(rw.b.x)[0]-uy*pos.z*k,P(rw.b.x)[1]+ux*pos.z*k]}})}
+    if(rows.length<2)return null;return{rows,ci:Math.round((D/2-(Math.abs(neg.z)+Math.abs(pos.z))/2)/10)*10,eave:+q.st.eave||0}});
+  // 겹치는 기둥: 낮은 구간 쪽 기둥을 빼고(보는 남김) 그 자리를 높은 구간 기둥 자리로 맞춤
+  const all=[];PS.forEach((ps,i)=>ps&&ps.rows.forEach(rw=>['a','b'].forEach(sd=>all.push({i,o:rw[sd],ps}))));
+  for(let m=0;m<all.length;m++)for(let n=m+1;n<all.length;n++){const P=all[m],Q=all[n];if(P.i===Q.i||P.o.sk||Q.o.sk)continue;if(Math.hypot(P.o.p[0]-Q.o.p[0],P.o.p[1]-Q.o.p[1])/k>1000)continue;
+    const [lo,hi]=P.ps.eave<=Q.ps.eave?[P,Q]:[Q,P],g=G[lo.i],W=+secs[lo.i].st.W;lo.o.sk=1;lo.o.x=Math.max(-1500,Math.min(W+1500,(Math.cos(g.a)*(hi.o.p[0]-g.cx)+Math.sin(g.a)*(hi.o.p[1]-g.cy))/k+W/2))}/* 기둥 없는 쪽 보는 같이 쓰는 기둥까지 이어짐 */
+  secs.forEach((q,i)=>{const ps=PS[i];if(!ps)return;const r=v=>Math.round(v.x/10)*10+(v.sk?'*':'');q.st.frames=ps.rows.map(rw=>r(rw.a)).join(',');q.st.frames2=ps.rows.map(rw=>r(rw.b)).join(',');if(ps.ci>=100&&ps.ci<=1500)q.st.colIn=ps.ci;q.postsPlan=ps.rows.length})}
 function secPlace(secs){const d=DW.find(d=>secSplit(d)),sp=d&&secSplit(d);
   const num=(k,v,vt)=>{if(!sp)return null;const t=d.tx.find(t=>+String(t.s).replace(/,/g,'')===v&&!!t.v===vt&&sp.who(t.x,t.y)===k);return t||null};
   const A=t=>sp.useY?t.x:t.y,C=t=>sp.useY?t.y:t.x,lab=k=>{const l=sp&&sp.labs.find(l=>l.n===k);return l?C(l):k};
@@ -849,7 +878,7 @@ async function recognizeSecs(ns){const out=[],keep=snapSec();
   for(const k of ns){const r=secParse(secView(k));if(!r||(!r.span&&!r.len))continue;const ty=r.type==='mono'?'free':r.type;Object.assign(S,cp(DEF[ty]||{}),{rows:cp(DEF.free.rows)});
     applyRec(r,true);S.note=`[차양 ${k}구간] `+S.note;out.push({n:k,name:`차양 ${k}구간`,st:snapSec(),r})}
   if(out.length<2){Object.assign(S,keep);return false}
-  secPlace(out);S.secs=out.map(({r,...q})=>q);S.cur=0;Object.assign(S,cp(S.secs[0].st));
+  secPlace(out);out.forEach(q=>{Object.assign(S,cp(q.st));autoTruss();q.st=snapSec()});S.secs=out.map(({r,...q})=>q);S.cur=0;Object.assign(S,cp(S.secs[0].st));
   S.secNote=`이 도면에는 차양이 ${out.length}개 구간(${out.map(q=>{const st=q.st;return`${q.n}구간 ${st.H}×${st.W}`}).join(', ')})으로 나뉘어 있어서, 배치도대로 붙여 한 3D에 같이 놓았어요. 아래 구간 버튼으로 바꿔 가며 치수·색을 고칠 수 있어요 (3D에서 다른 구간 지붕을 눌러도 바뀌어요).`;
   S.ready=true;UNDO.length=0;setInputs();all();secNoteShow();renderSecs();$('dims').open=true;stage(2);return true}
 async function recognize(){
@@ -1024,13 +1053,14 @@ function archGeo(){
   const R=Math.max(D/2+.05,(+S.roofR||7073.5)/1000),ci=Math.min(D/2-.4,Math.max(.1,(+S.colIn||500)/1000)),zc=Hc+cr;
   const sag=(r,y)=>r-Math.sqrt(Math.max(0,r*r-(y-D/2)**2));
   const OT=.1665,Rt=R-OT,dep=.33,Rb=Rt-dep;
-  let fr=String(S.frames||'').split(/[,\s]+/).filter(Boolean).map(Number).filter(v=>isFinite(v)&&v>=0&&v<=g.W).map(v=>v/1000);
+  const tok=t=>String(t||'').split(/[,\s]+/).filter(Boolean).map(x=>({v:parseFloat(x),sk:/\*$/.test(x)}));const t1=tok(S.frames).filter(o=>isFinite(o.v)&&(o.v>=0&&o.v<=g.W||o.sk&&o.v>=-1500&&o.v<=g.W+1500));
+  let fr=t1.map(o=>o.v/1000);
   const bend=bendMap(D);
   if(!fr.length&&bend){const e=Math.min(.5,bend.L[0]/4),e2=Math.min(.5,bend.L[bend.L.length-1]/4),set=new Set();let x=0;
     bend.L.forEach((l,i)=>{const a=x+(i===0?e:0),b=x+l-(i===bend.L.length-1?e2:0),n=Math.max(1,Math.ceil((b-a)/4-1e-9));for(let k=0;k<=n;k++)set.add(+(a+(b-a)*k/n).toFixed(4));x+=l});fr=[...set].sort((a,b)=>a-b)}
   if(!fr.length){const n=Math.max(1,Math.ceil(Math.max(0,W-1)/6));fr=Array.from({length:n+1},(_,i)=>Math.min(W,.5)+Math.max(0,W-1)*i/n)}
-  let fr2=String(S.frames2||'').split(/[,\s]+/).filter(Boolean).map(Number).filter(v=>isFinite(v)).map(v=>v/1000);if(fr2.length!==fr.length)fr2=fr.slice();
-  return{W,D,Hc,zc,ci,fr,fr2,bend,truss:!!S.truss,trussL:!!S.trussL,cw:g.cw,zr:y=>zc-sag(R,y),ztc:y=>zc-OT-sag(Rt,y),zbc:y=>zc-OT-dep-sag(Rb,y)};
+  const t2=tok(S.frames2).filter(o=>isFinite(o.v));let fr2=t2.map(o=>o.v/1000),sk2=new Set(t2.map((o,i)=>o.sk?i:-1));const sk1=new Set(t1.length===fr.length?t1.map((o,i)=>o.sk?i:-1):[]);if(fr2.length!==fr.length){fr2=fr.slice();sk2.clear()}
+  return{W,D,Hc,zc,ci,fr,fr2,sk1,sk2,bend,truss:!!S.truss,trussL:!!S.trussL,cw:g.cw,zr:y=>zc-sag(R,y),ztc:y=>zc-OT-sag(Rt,y),zbc:y=>zc-OT-dep-sag(Rb,y)};
 }
 const fx=(str,Wmm)=>String(str||'').split(/[,\s]+/).filter(Boolean).map(Number).filter(v=>isFinite(v)&&v>=0&&v<=Wmm).map(v=>v/1000);
 function standGeo(){
@@ -1194,12 +1224,12 @@ function prof(){return wt().zr}
 // 부재 목록 (x: 길이, y: 아치 폭, z: 높이, m 단위) — 지붕재 아래로 가로보·밴딩바가 겹치지 않게 쌓음
 function members(){
   const M=wt();if(M.flow)return flowMembers(M);if(M.step)return stepMembers(M);if(M.free)return freeMembers(M);if(M.stand)return standMembers(M);
-  const {W,D,ci,zr,ztc,zbc,fr,fr2}=M,L=[];
+  const {W,D,ci,zr,ztc,zbc,fr,fr2,sk1,sk2}=M,L=[];
   const cyl=(a,b,r,m)=>L.push({t:'c',a,b,r,m:m||'steel'}),box=(a,b,w,h,m)=>L.push({t:'b',a,b,w,h,m:m||'steel'});
   const NA=Math.max(12,Math.round(D/.2));
   const arc=(x,y0,y1,zf,fn)=>{const X=typeof x==='function'?x:()=>x;for(let i=0;i<NA;i++){const ya=y0+(y1-y0)*i/NA,yb=y0+(y1-y0)*(i+1)/NA;fn([X(ya),ya,zf(ya)],[X(yb),yb,zf(yb)])}};
   const xf=i=>y=>fr[i]+(fr2[i]-fr[i])*(y-ci)/Math.max(.01,D-2*ci);
-  for(let i=0;i<fr.length;i++)for(const y of[ci,D-ci]){const x=y===ci?fr[i]:fr2[i],top=ztc(y)-.04,cv=Math.min(1.5,top*.5);
+  for(let i=0;i<fr.length;i++)for(const y of[ci,D-ci]){if((y===ci?sk1:sk2)&&(y===ci?sk1:sk2).has(i))continue;const x=y===ci?fr[i]:fr2[i],top=ztc(y)-.04,cv=Math.min(1.5,top*.5);
     cyl([x,y,0],[x,y,top],.0826);cyl([x,y,0],[x,y,cv],.1,'cover');cyl([x,y,cv-.012],[x,y,cv+.012],.106,'trim');cyl([x,y,0],[x,y,.025],.106,'trim');cyl([x,y,top-.01],[x,y,top+.005],.09,'steel')}
   for(let f=0;f<fr.length;f++){const x=xf(f);
     arc(x,.03,D-.03,ztc,(a,b)=>box(a,b,.08,.08));
@@ -1683,7 +1713,7 @@ function toDxf(){
   else if(M.stand){M.f1.forEach(x=>cols.push([x,M.y1,.0826]));M.f2.forEach(x=>cols.push([x,M.y2,.0635]))}
   else if(M.flow)M.posts.forEach(sv=>M.rows.forEach(y=>cols.push([sv,y,.0508])));
   else if(M.step)M.secs.forEach((s,c)=>M.posts(c).forEach(u=>[.15,M.W-.15].forEach(y=>cols.push([c*M.L+u,y,.0508]))));
-  else M.fr.forEach(x=>[M.ci,M.D-M.ci].forEach(y=>cols.push([x,y,.0826])));
+  else M.fr.forEach((x,i)=>{if(!M.sk1||!M.sk1.has(i))cols.push([x,M.ci,.0826]);if(!M.sk2||!M.sk2.has(i))cols.push([M.fr2[i],M.D-M.ci,.0826])});
   cols.forEach(([x,y,r])=>circ('COLUMN',x*1000,y*1000,r*1000));
   dimH(0,W,-TX*3,M.flow?`${Math.round(W)} (지붕 펼친 길이)`:M.step?`${Math.round(M.L*1000)} × ${M.n}구간`:String(Math.round(W)),TX);
   if(M.step)for(let c=1;c<M.n;c++)line('ROOF',c*M.L*1000,-TX*.5,c*M.L*1000,D+TX*.5);

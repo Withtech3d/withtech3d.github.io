@@ -155,7 +155,7 @@ body.dragging::after{content:'여기에 놓으면 도면으로 넣어요';positi
         </div>
         <div class="vtools" data-st="2" role="toolbar" aria-label="3D 보기">
           <button class="vbtn" id="tColor" aria-expanded="false" aria-controls="vpal"><i id="tDot"></i>색상</button><span class="vsep"></span>
-          <button class="vbtn" id="tPhoto">현장 사진</button><input type="file" id="phFile" accept="image/*" hidden><span class="vsep"></span><span class="vviews"><button class="vbtn" data-view="iso">비스듬히</button><button class="vbtn" data-view="top">위에서</button><button class="vbtn" data-view="front">정면</button><button class="vbtn" data-view="side">옆에서</button></span>
+          <button class="vbtn" id="tPhoto" hidden>현장 사진</button><input type="file" id="phFile" accept="image/*" hidden><span class="vsep" hidden></span><span class="vviews"><button class="vbtn" data-view="iso">비스듬히</button><button class="vbtn" data-view="top">위에서</button><button class="vbtn" data-view="front">정면</button><button class="vbtn" data-view="side">옆에서</button></span>
         </div>
         <div id="ov" class="idle"><div>
           <div class="spin" aria-hidden="true"></div>
@@ -273,14 +273,14 @@ body.dragging::after{content:'여기에 놓으면 도면으로 넣어요';positi
       <div class="row" style="margin-top:12px"><button class="btn pri" id="manGo" data-st="1">이 치수로 3D 보기</button><button class="btn" id="xlOut2" type="button">치수 엑셀로 저장</button></div>
     </details>
     <div class="card" data-st="2">
-      <h2>도면 (최대 3장)</h2>
+      <h2>도면</h2><p class="hint" style="margin:-4px 0 8px">새 도면을 넣으면 지금 도면은 지우고 새로 인식해요. 여러 장은 한 번에 같이 골라 주세요.</p>
       <div class="dwl" id="dwlAs"></div>
-      <div class="row"><label class="btn">도면 추가<input type="file" accept="application/pdf,.pdf,image/*,.xlsx,.xls,.csv,.dxf,.dwg" multiple data-add="1" hidden></label><button class="btn" id="reRec">도면 다시 인식</button></div>
+      <div class="row"><label class="btn">새 도면 넣기<input type="file" accept="application/pdf,.pdf,image/*,.xlsx,.xls,.csv,.dxf,.dwg" multiple data-add="1" hidden></label><button class="btn" id="reRec">도면 다시 인식</button></div>
     </div>
     <div class="card" data-st="3">
       <h2>색상표 PDF 만들기</h2>
       <label>현장명 (제목 옆에 표시, 선택)<input type="text" id="site" placeholder="예: ○○초등학교 스탠드 차양"></label>
-      <label class="chk"><input type="checkbox" id="pdfSite"> 현장 사진 합성 쪽 넣기 (사진을 넣었을 때)</label>
+      <label class="chk" hidden><input type="checkbox" id="pdfSite"> 현장 사진 합성 쪽 넣기 (사진을 넣었을 때)</label>
       <label class="chk"><input type="checkbox" id="pdf3d"> 3D 각도별 사진 쪽 넣기</label>
       <label class="chk"><input type="checkbox" id="pdfDraw"> 도면 쪽 넣기</label>
       <div class="row" style="margin-top:14px"><button class="btn pri" id="pdf">PDF 저장</button><button class="btn" id="png">PNG 저장</button></div>
@@ -539,7 +539,7 @@ const ICON='<svg width="44" height="34" viewBox="0 0 44 34" aria-hidden="true"><
 function renderFiles(){
   const html=DW.map((d,i)=>`<div class="dwi"><img src="${d.src}" alt=""><span title="${esc(d.name)}">${esc(d.name)}</span>${d.ocr?'<em>그림·숫자 인식</em>':d.text?'':'<em>그림</em>'}<button type="button" data-rmd="${i}" aria-label="${esc(d.name)} 빼기">×</button></div>`).join('');
   $('dwlOv').innerHTML=html;$('dwlAs').innerHTML=html||'<span class="hint">넣은 도면이 없어요.</span>';$('dzIcon').innerHTML=ICON;
-  document.querySelectorAll('input[data-add]').forEach(i=>i.disabled=DW.length>=3)}
+  }
 const PDFJS='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
 async function readFile(f){
   if(f.type==='application/pdf'||/\.pdf$/i.test(f.name)){
@@ -569,7 +569,7 @@ async function readFile(f){
     await pg.render({canvasContext:g,viewport:v}).promise;return{name:f.name,src:c.toDataURL('image/jpeg',.9),text:text.trim()?text.slice(0,20000):'',vtext:vtext.slice(0,5000),ang,nums,circ,scale,dims,tx}}
   if(!f.type.startsWith('image/'))throw new Error('type');
   const src=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(f)});return{name:f.name,src,text:'',vtext:''}}
-async function addFiles(files){if(SITES&&[...files].some(f=>!CX.isCad(f))){SITES=null;SITE=-1;renderSites()}
+async function addFiles(files){/* 한 번에 고른 파일만 새 도면: 전에 넣은 도면·구간·차양은 지우고 새로 인식 */DW.length=0;S.secs=null;S.cur=0;SITES=null;SITE=-1;renderSites();renderSecs();renderFiles();
   const cad=[...files].filter(CX.isCad);if(cad.length){for(const f of cad)await CX.importFile(f);files=[...files].filter(f=>!CX.isCad(f));if(!files.length)return}
   const list=[...files].slice(0,3-DW.length);if(!list.length){ovMsg('도면은 3장까지 넣을 수 있어요.');return}
   if(ST!==1)stage(1);$('ov').classList.remove('idle');$('ovT').textContent='도면 읽는 중…';ovMsg('파일을 열고 있어요.');
@@ -775,7 +775,9 @@ function secParse(L){const r0=parseDwg(L);
   const nv=d=>(d.tx||[]).filter(t=>/^\d{1,3}(,\d{3})+$|^\d{2,5}$/.test(t.s)).map(t=>({v:+t.s.replace(/,/g,''),x:t.x,y:t.y,vt:!!t.v}));
   const P=plan.flatMap(nv),Q=sect.flatMap(nv);if(!P.length||!Q.length)return r0;
   // 길이 = 배치도에서 가장 큰 치수(가로·세로 어느 쪽이든), 폭 = 그와 다른 방향의 가장 큰 치수
-  const L0=P.reduce((a,t)=>t.v>a.v?t:a,P[0]),lv=L0.vt,len=L0.v,hz=P.filter(t=>t.vt===lv),span=Math.max(0,...P.filter(t=>t.vt!==lv&&t.v<len).map(t=>t.v))||(r0&&r0.span);if(!len||!span)return r0;
+  const L0=P.reduce((a,t)=>t.v>a.v?t:a,P[0]),lv=L0.vt,len=L0.v;
+  {const ra=parseDwg(sect);if(ra&&ra.type==='arch')return{...ra,len,frames:null,frames2:null,postsFrom:null}}
+  const hz=P.filter(t=>t.vt===lv),span=Math.max(0,...P.filter(t=>t.vt!==lv&&t.v<len).map(t=>t.v))||(r0&&r0.span);if(!len||!span)return r0;
   // 기둥 간격: 배치도에서 한 줄로 나란히 적힌 치수의 합 = 길이 (예: 400+3000+3500+3800+300=11000, 세로로 적힌 500+5100+500=6100)
   const ac=t=>lv?t.y:t.x,pc=t=>lv?t.x:t.y;
   let frames=null;{const ys=P.map(pc),tol=(Math.max(...ys)-Math.min(...ys)||1)*.02,grp=[];
@@ -794,10 +796,29 @@ function secParse(L){const r0=parseDwg(L);
   const off=p3?p3[0]:hq.filter(v=>v>=200&&v<1000&&!ghost.has(v)).sort((a,b)=>a-b)[0]||500,back=p3?p3[1]:Math.max(off+300,span-200);
   return{sec:1,raw,type:'stand',len,span,hF,rise,parts:[off,back-off],frames:frames||null,frames2:frames||null,rowD:dia,std:[...(H.length<2?['앞쪽 높이(뒤보다 1000 낮게)']:[]),...(p3?[]:['뒤 기둥 위치(뒤 끝에서 200)'])]}}
 // 배치도에서 구간끼리 놓인 자리: 구간 이름표가 늘어선 방향으로 붙여 놓고(폭 방향), 길이 치수 글자 위치로 좌우 어긋남을 구함
+// 배치도에 구간 테두리(길이×폭 비율이 맞는 나란한 두 선)가 그려져 있으면 그 가운데·방향 그대로 놓음 (비스듬한 구간도 각도대로)
+function secGeoPlan(secs){const d=DW.find(d=>d.segs&&d.segs.length&&secSplit(d));if(!d)return false;const sp=secSplit(d);
+  let L=d.segs.map(q=>{const dx=q[2]-q[0],dy=q[3]-q[1],l=Math.hypot(dx,dy);let a=Math.atan2(dy,dx);if(a<0)a+=Math.PI;if(a>=Math.PI-1e-9)a-=Math.PI;return{q,l,a,mx:(q[0]+q[2])/2,my:(q[1]+q[3])/2}}).filter(s=>s.l>0).sort((a,b)=>b.l-a.l).slice(0,500);
+  const C=[];for(const q of secs){const Lm=+q.st.W||0,Dm=+q.st.H||0;if(!Lm||!Dm)return false;const cs=[];
+    for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const A=L[i],B=L[j];let da=Math.abs(A.a-B.a);da=Math.min(da,Math.PI-da);if(da>.05)continue;
+      const a=A.a,ux=Math.cos(a),uy=Math.sin(a),sep=Math.abs(-uy*(A.mx-B.mx)+ux*(A.my-B.my));if(sep<5)continue;
+      const pr=s=>{const t1=ux*s.q[0]+uy*s.q[1],t2=ux*s.q[2]+uy*s.q[3];return[Math.min(t1,t2),Math.max(t1,t2)]},[a0,a1]=pr(A),[b0,b1]=pr(B),ov=Math.min(a1,b1)-Math.max(a0,b0);if(ov<.6*Math.min(A.l,B.l))continue;
+      const la=(A.l+B.l)/2,e=Math.abs(la/sep/(Lm/Dm)-1);if(e>.15)continue;
+      const cx=(A.q[0]+A.q[2]+B.q[0]+B.q[2])/4,cy=(A.q[1]+A.q[3]+B.q[1]+B.q[3])/4;if(sp.who(cx,cy)!==q.n)continue;
+      let aa=(A.a*A.l+(Math.abs(A.a-B.a)>Math.PI/2?B.a+(B.a<A.a?Math.PI:-Math.PI):B.a)*B.l)/(A.l+B.l);
+      cs.push({sep,la,cx,cy,a:aa,k:sep/Dm,e})}
+    if(!cs.length)return false;C.push(cs)}
+  // 축척이 모든 구간에서 같은 후보끼리 고름 (건물 선 같은 엉뚱한 나란한 선은 축척이 안 맞음)
+  const near=(a,b)=>Math.abs(a/b-1)<.05;let kb=null,sb=-1;for(const cs of C)for(const c of cs){let n=0,er=0;for(const o of C){const m=o.filter(x=>near(x.k,c.k));if(m.length){n++;er+=Math.min(...m.map(x=>x.e))}}const sc=n*10-er;if(sc>sb){sb=sc;kb=c.k}}
+  const G=[];for(const cs of C){const m=cs.filter(x=>near(x.k,kb)).sort((a,b)=>a.e-b.e||b.la-a.la);if(!m.length)return false;G.push(m[0])}
+  const k=G.reduce((s,g)=>s+g.k,0)/G.length,a0=G[0].a,c0=Math.cos(a0),s0=Math.sin(a0);
+  secs.forEach((q,i)=>{const g=G[i],dx=(g.cx-G[0].cx)/k,dy=(g.cy-G[0].cy)/k;let r=(g.a-a0)*180/Math.PI;while(r>90)r-=180;while(r<=-90)r+=180;
+    q.ax=Math.round((c0*dx+s0*dy)/50)*50;q.az=Math.round((-s0*dx+c0*dy)/50)*50;q.rot=Math.round(r*10)/10;q.flip=false});
+  return true}
 function secPlace(secs){const d=DW.find(d=>secSplit(d)),sp=d&&secSplit(d);
   const num=(k,v,vt)=>{if(!sp)return null;const t=d.tx.find(t=>+String(t.s).replace(/,/g,'')===v&&!!t.v===vt&&sp.who(t.x,t.y)===k);return t||null};
   const A=t=>sp.useY?t.x:t.y,C=t=>sp.useY?t.y:t.x,lab=k=>{const l=sp&&sp.labs.find(l=>l.n===k);return l?C(l):k};
-  secs.sort((a,b)=>lab(a.n)-lab(b.n));let c=0;const sc=[];
+  secs.sort((a,b)=>lab(a.n)-lab(b.n));if(secGeoPlan(secs))return secs;let c=0;const sc=[];
   // 기둥 한 줄 내민 구간은 낮은 끝(기둥 바깥 몫, 예: 450)이 옆 구간 밑으로 들어가 기둥 줄이 옆 구간 끝에 섬(도면 단면도 2550+450)
   const cant=q=>q.st.type==='free'&&(q.st.rows||[]).length===1?(+q.st.rows[0].y||0):0;
   secs.forEach((q,i)=>{const D=+q.st.H||3000,W=+q.st.W||8000;q.flip=i===0&&secs.length>1;c+=i?(+secs[i-1].st.H||3000)/2+D/2-(cant(q)||(i===1&&secs[0].flip?cant(secs[0]):0)):D/2;q.az=c;q.ax=0;
@@ -819,11 +840,11 @@ function secNoteShow(){const n=$('recNote');n.textContent=(SITES&&SITES[SITE]?`�
 function secGo(i){if(!S.secs||i===S.cur||!S.secs[i])return;secStore();S.cur=i;Object.assign(S,cp(S.secs[i].st));UNDO.length=0;setInputs();all();secNoteShow();renderSecs()}
 function renderSecs(){const box=$('secTabs');if(!box)return;const on=!!(S.secs&&S.secs.length>1);box.hidden=!on;if(!on){box.innerHTML='';return}
   const q=S.secs[S.cur];box.innerHTML=`<div class="seg" role="group" aria-label="고칠 구간">${S.secs.map((x,i)=>`<button type="button" data-sec="${i}" aria-pressed="${i===S.cur}">${esc(x.name)}</button>`).join('')}</div>
-  <div class="grid2" style="margin-top:8px"><label>길이 방향 위치 (mm, 첫 구간 가운데 기준)<input type="number" id="secAx" step="50" value="${Math.round(q.ax||0)}"></label><label>폭 방향 위치 (mm, 첫 구간 끝 기준)<input type="number" id="secAz" step="50" value="${Math.round(q.az||0)}"></label></div>
+  <div class="grid2" style="margin-top:8px"><label>길이 방향 위치 (mm, 첫 구간 가운데 기준)<input type="number" id="secAx" step="50" value="${Math.round(q.ax||0)}"></label><label>폭 방향 위치 (mm, 첫 구간 끝 기준)<input type="number" id="secAz" step="50" value="${Math.round(q.az||0)}"></label><label>방향 (°, 첫 구간 기준)<input type="number" id="secRot" step="0.5" value="${+q.rot||0}"></label></div>
   <label class="chk"><input type="checkbox" id="secFlip"${q.flip?' checked':''}> 앞뒤 뒤집기 (낮은 쪽이 반대로)</label>`;
   box.querySelectorAll('[data-sec]').forEach(b=>b.onclick=()=>secGo(+b.dataset.sec));
-  const upd=()=>{q.ax=+$('secAx').value||0;q.az=+$('secAz').value||0;q.flip=$('secFlip').checked;save();D3.s=D3.r=true;if(T&&T.loop)sync3D()};
-  ['secAx','secAz'].forEach(id=>$(id).addEventListener('change',upd));$('secFlip').addEventListener('change',upd)}
+  const upd=()=>{q.ax=+$('secAx').value||0;q.az=+$('secAz').value||0;q.rot=+$('secRot').value||0;q.flip=$('secFlip').checked;save();D3.s=D3.r=true;if(T&&T.loop)sync3D()};
+  ['secAx','secAz','secRot'].forEach(id=>$(id).addEventListener('change',upd));$('secFlip').addEventListener('change',upd)}
 async function recognizeSecs(ns){const out=[],keep=snapSec();
   for(const k of ns){const r=secParse(secView(k));if(!r||(!r.span&&!r.len))continue;const ty=r.type==='mono'?'free':r.type;Object.assign(S,cp(DEF[ty]||{}),{rows:cp(DEF.free.rows)});
     applyRec(r,true);S.note=`[차양 ${k}구간] `+S.note;out.push({n:k,name:`차양 ${k}구간`,st:snapSec(),r})}
@@ -1264,9 +1285,9 @@ function structGroup(){
   return grp}
 // 여러 구간: 구간마다 배치도 자리(길이 방향 ax, 폭 방향 az = 구간 가운데, mm)로 옮김. 뒤집기는 폭 방향 거울(기둥 간격 순서는 그대로)
 function secExt(){const Q=S.secs;if(!Q||Q.length<2)return null;let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9,top=0;
-  Q.forEach((q,i)=>{const st=i===S.cur?S:q.st,W=(+st.W||0)/1000,D=(+st.H||0)/1000,ax=(+q.ax||0)/1000,az=(+q.az||0)/1000;x0=Math.min(x0,ax-W/2);x1=Math.max(x1,ax+W/2);z0=Math.min(z0,az-D/2);z1=Math.max(z1,az+D/2);top=Math.max(top,st.type==='stand'?((+st.hF||0)+(+st.rise||0))/1000:st.type==='free'?Math.max(+st.fhB||0,+st.fhF||0,+st.fyp>0?+st.fhp||0:0)/1000:st.type==='arch'?((+st.eave||0)+(+st.crown||0))/1000:3)});
+  Q.forEach((q,i)=>{const st=i===S.cur?S:q.st,W=(+st.W||0)/1000,D=(+st.H||0)/1000,ax=(+q.ax||0)/1000,az=(+q.az||0)/1000,r=(+q.rot||0)*Math.PI/180,ex=(Math.abs(Math.cos(r))*W+Math.abs(Math.sin(r))*D)/2,ez=(Math.abs(Math.sin(r))*W+Math.abs(Math.cos(r))*D)/2;x0=Math.min(x0,ax-ex);x1=Math.max(x1,ax+ex);z0=Math.min(z0,az-ez);z1=Math.max(z1,az+ez);top=Math.max(top,st.type==='stand'?((+st.hF||0)+(+st.rise||0))/1000:st.type==='free'?Math.max(+st.fhB||0,+st.fhF||0,+st.fyp>0?+st.fhp||0:0)/1000:st.type==='arch'?((+st.eave||0)+(+st.crown||0))/1000:3)});
   return{cx:(x0+x1)/2,cz:(z0+z1)/2,W:x1-x0,D:z1-z0,top}}
-function secXf(o,i,E0){const E=E0||secExt();if(!o)return;if(!E){o.position.set(0,0,0);o.scale.set(1,1,1);return}const q=S.secs[i];o.position.set((+q.ax||0)/1000-E.cx,0,(+q.az||0)/1000-E.cz);o.scale.set(1,1,q.flip?-1:1)}
+function secXf(o,i,E0){const E=E0||secExt();if(!o)return;if(!E){o.position.set(0,0,0);o.rotation.set(0,0,0);o.scale.set(1,1,1);return}const q=S.secs[i];o.position.set((+q.ax||0)/1000-E.cx,0,(+q.az||0)/1000-E.cz);o.rotation.set(0,-(+q.rot||0)*Math.PI/180,0);o.scale.set(1,1,q.flip?-1:1)}
 function buildOthers(){if(T.others){dispose(T.others);T.others=null}const E=secExt();if(!E)return;const g=new THREE.Group(),keep=snapSec(),k0={roof:T.roof};// 자리는 구간을 바꿔 끼우기 전에 구함
   try{S.secs.forEach((q,i)=>{if(i===S.cur)return;Object.assign(S,cp(q.st));const sg=new THREE.Group();T.roof=null;buildRoof0();const rf=T.roof;T.model.remove(rf);rf.children.forEach(m=>{m.userData={osec:i}});sg.add(rf,structGroup());secXf(sg,i,E);g.add(sg)})}
   finally{Object.assign(S,keep);T.roof=k0.roof}
@@ -1593,7 +1614,7 @@ function emfDrawing(u8){const dv=new DataView(u8.buffer,u8.byteOffset,u8.byteLen
     const x0=qt(xs,.002),x1=qt(xs,.998),y0=qt(ys,.002),y1=qt(ys,.998),w=Math.max(1,x1-x0),h=Math.max(1,y1-y0),k=2000/Math.max(w,h),c=document.createElement('canvas');c.width=Math.round(w*k+60);c.height=Math.round(h*k+60);
     const g=c.getContext('2d'),X=x=>30+(x-x0)*k,Y=y=>30+(y-y0)*k;g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.strokeStyle='#1d242c';g.lineWidth=1.2;g.beginPath();S2.forEach(q=>{g.moveTo(X(q[0]),Y(q[1]));g.lineTo(X(q[2]),Y(q[3]))});g.stroke();
     g.fillStyle='#0a7d2c';g.font='bold 22px "Noto Sans KR", sans-serif';T.forEach(t=>{g.save();g.translate(X(t.x),Y(t.y)+18);g.rotate(-(t.esc/10)*Math.PI/180);g.fillText(t.s,0,0);g.restore()});src=c.toDataURL('image/png')}
-  return{stairs:hasStairs(S2),text:T.map(t=>t.s).join(' '),vtext:T.filter(vert).map(t=>t.s).join(' '),src,items:T.filter(t=>/^\d[\d,]*$/.test(t.s)).map(t=>({s:t.s.replace(/,/g,''),x:t.x,y:t.y})),tx:T.map(t=>({x:t.x,y:t.y,s:t.s,v:vert(t)})),n:T.length}}
+  return{stairs:hasStairs(S2),text:T.map(t=>t.s).join(' '),vtext:T.filter(vert).map(t=>t.s).join(' '),src,items:T.filter(t=>/^\d[\d,]*$/.test(t.s)).map(t=>({s:t.s.replace(/,/g,''),x:t.x,y:t.y})),tx:T.map(t=>({x:t.x,y:t.y,s:t.s,v:vert(t),a:t.esc/10})),segs:S2.length<=20000?S2:null,n:T.length}}
 const inflate=async u8=>{try{const ds=new DecompressionStream('deflate'),w=ds.writable.getWriter();w.write(u8);w.close();return new Uint8Array(await new Response(ds.readable).arrayBuffer())}catch(e){return null}};
 // 엑셀 파일 안의 그림(도면) 꺼내기 — .xls: 보이는 시트에 놓인 그림만, .xlsx: xl/media
 async function xlsDrawings(buf){
@@ -1740,8 +1761,9 @@ async function importFile(f){SITES=null;SITE=-1;renderSites();
         // 치수표가 없으면 견적서·도면 엑셀로 보고 시트에 붙은 도면 그림을 꺼냄
         const all0=await xlsDrawings(buf),hasE=all0.some(p=>p.kind==='emf'),pics=all0.filter(p=>p.kind==='emf'||p.kind==='img'&&(!hasE||/도면|평면|입면|단면|정면|측면|dwg|cad/i.test(p.sheet)));let added=0;
         {const ds=pics.filter(p=>p.kind==='emf').map(p=>({name:`${f.name} · ${p.sheet}`,d:emfDrawing(p.data)})).filter(x=>x.d.n>=3),G=siteGroups(ds);if(G.length>=2){await openSites(G);return}}
-        for(const p of pics){if(DW.length>=3)break;
-          if(p.kind==='emf'){const d=emfDrawing(p.data);if(d.n<3)continue;await addDrawing(`${f.name} · ${p.sheet}`,d,true);added++}
+        const isPl=d=>/배\s*치\s*도|평\s*면\s*도(?!\s*의)/.test(d.text||'');const pe=pics.map(p=>({p,d:p.kind==='emf'?emfDrawing(p.data):null}));pe.sort((a,b)=>(b.d&&isPl(b.d)?1:0)-(a.d&&isPl(a.d)?1:0));
+        for(const {p,d:d0} of pe){if(DW.length>=(d0?6:3))break;
+          if(p.kind==='emf'){const d=d0;if(d.n<3)continue;await addDrawing(`${f.name} · ${p.sheet}`,d,true);added++}
           else{const url=URL.createObjectURL(new Blob([p.data],{type:p.mime})),im=await new Promise(res=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src=url});if(!im||im.width<900)continue;
             const c=document.createElement('canvas');c.width=im.width;c.height=im.height;c.getContext('2d').drawImage(im,0,0);DW.push({name:`${f.name} · ${p.sheet}`,src:c.toDataURL('image/jpeg',.9),text:'',img:im});added++}}
         if(added){renderFiles();await recognize();return}ovState();$('ovT').textContent='엑셀에서 치수를 찾지 못했어요';ovMsg('"엑셀 양식 받기"로 받은 양식처럼 A열에 항목, B열에 값(mm)을 적어 주세요.');return}
@@ -1765,7 +1787,7 @@ async function siteGo(i){if(!SITES||!SITES[i]||i===SITE)return;const cur=SITES[S
   for(const x of q.items)await addDrawing(x.name,x.d,true);renderFiles();await recognize();renderSites()}
 async function addDrawing(name,d,quiet){
   const img=d.src?await new Promise(res=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>res(null);im.src=d.src}):null;
-  DW.push({name,src:d.src||'',text:d.text||' ',vtext:d.vtext,items:d.items,tx:d.tx,stairs:d.stairs,img,cad:1});renderFiles();if(!quiet)await recognize()}
+  DW.push({name,src:d.src||'',text:d.text||' ',vtext:d.vtext,items:d.items,segs:d.segs,tx:d.tx,stairs:d.stairs,img,cad:1});renderFiles();if(!quiet)await recognize()}
 // 한 파일에 도면이 여러 장 → 어느 도면으로 만들지 고름
 function pickSheet(name,d){ovState();$('ovGo').hidden=true;$('ovT').textContent=`이 파일에 도면이 ${d.sheets.length}장 들어 있어요`;ovMsg('3D로 만들 도면을 골라 주세요. (도면 틀 오른쪽 아래 품목명 기준)');
   const box=document.createElement('div');box.id='ovPick';box.className='row';box.style.cssText='flex-wrap:wrap;justify-content:center;gap:8px;margin:10px 0;max-height:220px;overflow:auto';

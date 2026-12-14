@@ -812,7 +812,7 @@ function secGeoPlan(secs){const d=DW.find(d=>d.segs&&d.segs.length&&secSplit(d))
   const near=(a,b)=>Math.abs(a/b-1)<.05;let kb=null,sb=-1;for(const cs of C)for(const c of cs){let n=0,er=0;for(const o of C){const m=o.filter(x=>near(x.k,c.k));if(m.length){n++;er+=Math.min(...m.map(x=>x.e))}}const sc=n*10-er;if(sc>sb){sb=sc;kb=c.k}}
   const G=[];for(const cs of C){const m=cs.filter(x=>near(x.k,kb)).sort((a,b)=>a.e-b.e||b.la-a.la);if(!m.length)return false;G.push(m[0])}
   const k=G.reduce((s,g)=>s+g.k,0)/G.length,a0=G[0].a,c0=Math.cos(a0),s0=Math.sin(a0);secPostsPlan(secs,G,k,d);
-  secs.forEach((q,i)=>{const g=G[i],dx=(g.cx-G[0].cx)/k,dy=(g.cy-G[0].cy)/k;let r=(g.a-a0)*180/Math.PI;while(r>90)r-=180;while(r<=-90)r+=180;
+  secs.forEach((q,i)=>{const g=G[i],cx=q.cpos?q.cpos[0]:g.cx,cy=q.cpos?q.cpos[1]:g.cy,dx=(cx-G[0].cx)/k,dy=(cy-G[0].cy)/k;let r=((q.cpos?q.ang:g.a)-a0)*180/Math.PI;const hw=q.cpos?180:90;while(r>hw)r-=2*hw;while(r<=-hw)r+=2*hw;delete q.cpos;delete q.ang;
     q.ax=Math.round((c0*dx+s0*dy)/50)*50;q.az=Math.round((-s0*dx+c0*dy)/50)*50;q.rot=Math.round(r*10)/10;q.flip=false});
   return true}
 // 배치도 점선(기둥 중심선) 찾기: 짧은 선분이 한 줄로 이어진 것
@@ -836,13 +836,32 @@ function secPostsPlan(secs,G,k,d){const Ls=dashLines(d.segs);if(Ls.length<2)retu
     rows.sort((p,q)=>(p.a.x+p.b.x)-(q.a.x+q.b.x));const kept=[];for(const rw of rows){const c=kept.find(o=>Math.abs((o.a.x+o.b.x)/2-(rw.a.x+rw.b.x)/2)<1500);if(!c)kept.push(rw);else if(rw.dev<c.dev-.02)kept[kept.indexOf(c)]=rw}rows=kept;
     // 끝에 기둥 줄 점선이 없으면 길이 방향 기둥 중심선이 끝나는 자리에 기둥 (2m 넘게 남을 때)
     if(rows.length){const ends=o=>[o.l.e0,o.l.e1].map(p=>loc(p)[0]),ea=ends(neg),eb=ends(pos),c=v=>Math.max(0,Math.min(W,v)),f=rows[0],l=rows[rows.length-1];
-      if(Math.min(Math.max(...ea),Math.max(...eb))-Math.max(l.a.x,l.b.x)>2000)rows.push({a:{x:c(Math.max(...ea))},b:{x:c(Math.max(...eb))},end:1});if(Math.min(f.a.x,f.b.x)-Math.max(Math.min(...ea),Math.min(...eb))>2000)rows.unshift({a:{x:c(Math.min(...ea))},b:{x:c(Math.min(...eb))},end:1});
+      if(Math.min(Math.max(...ea),Math.max(...eb))-Math.max(l.a.x,l.b.x)>2000)rows.push({a:{x:c(Math.min(Math.max(...ea),Math.max(...eb)))},b:{x:c(Math.min(Math.max(...ea),Math.max(...eb)))},end:1});if(Math.min(f.a.x,f.b.x)-Math.max(Math.min(...ea),Math.min(...eb))>2000)rows.unshift({a:{x:c(Math.max(Math.min(...ea),Math.min(...eb)))},b:{x:c(Math.max(Math.min(...ea),Math.min(...eb)))},end:1});
       const P=x=>[g.cx+(x-W/2)*k*ux,g.cy+(x-W/2)*k*uy];rows.forEach(rw=>{if(rw.end){rw.a.p=[P(rw.a.x)[0]-uy*neg.z*k,P(rw.a.x)[1]+ux*neg.z*k];rw.b.p=[P(rw.b.x)[0]-uy*pos.z*k,P(rw.b.x)[1]+ux*pos.z*k]}})}
-    if(rows.length<2)return null;return{rows,ci:Math.round((D/2-(Math.abs(neg.z)+Math.abs(pos.z))/2)/10)*10,eave:+q.st.eave||0}});
-  // 겹치는 기둥: 낮은 구간 쪽 기둥을 빼고(보는 남김) 그 자리를 높은 구간 기둥 자리로 맞춤
-  const all=[];PS.forEach((ps,i)=>ps&&ps.rows.forEach(rw=>['a','b'].forEach(sd=>all.push({i,o:rw[sd],ps}))));
-  for(let m=0;m<all.length;m++)for(let n=m+1;n<all.length;n++){const P=all[m],Q=all[n];if(P.i===Q.i||P.o.sk||Q.o.sk)continue;if(Math.hypot(P.o.p[0]-Q.o.p[0],P.o.p[1]-Q.o.p[1])/k>1000)continue;
-    const [lo,hi]=P.ps.eave<=Q.ps.eave?[P,Q]:[Q,P],g=G[lo.i],W=+secs[lo.i].st.W;lo.o.sk=1;lo.o.x=Math.max(-1500,Math.min(W+1500,(Math.cos(g.a)*(hi.o.p[0]-g.cx)+Math.sin(g.a)*(hi.o.p[1]-g.cy))/k+W/2))}/* 기둥 없는 쪽 보는 같이 쓰는 기둥까지 이어짐 */
+    if(rows.length<2)return null;return{rows,neg,pos,ci:Math.round((D/2-(Math.abs(neg.z)+Math.abs(pos.z))/2)/10)*10,eave:+q.st.eave||0}});
+  // 꺾이는 구간: 앞 구간 쪽 기둥 줄이 두 방향의 이등분선(비스듬한 줄)이면, 그 줄에서 꺾여 앞 구간 방향으로 앞 구간 마지막 기둥 줄까지 이어짐(앞 구간 끝을 덮음)
+  const W0=v=>{while(v>Math.PI/2)v-=Math.PI;while(v<=-Math.PI/2)v+=Math.PI;return v};
+  for(let i=1;i<secs.length;i++){const ps=PS[i],pp=PS[i-1];if(!ps||!pp)continue;const g=G[i],gp=G[i-1],dAng=W0(g.a-gp.a);if(Math.abs(dAng)<.087)continue;
+    const bis=(gp.a+dAng/2)+Math.PI/2,mr=ps.rows.find(rw=>rw.a.r&&dA(rw.a.r.a,bis)<.05);if(!mr)continue;
+    const L1={a:g.a,mx:g.cx,my:g.cy},J=X(L1,mr.a.r);if(!J)continue;const up=[Math.cos(gp.a),Math.sin(gp.a)],ug=[Math.cos(g.a),Math.sin(g.a)];
+    const sA=Math.sign((J[0]-gp.cx)*up[0]+(J[1]-gp.cy)*up[1])||1,uA=[up[0]*sA,up[1]*sA],sB=Math.sign((g.cx-J[0])*ug[0]+(g.cy-J[1])*ug[1])||1,uB=[ug[0]*sB,ug[1]*sB];
+    const Wp=+secs[i-1].st.W,W=+secs[i].st.W,D=+secs[i].st.H,F=[g.cx+uB[0]*W/2*k,g.cy+uB[1]*W/2*k],LB=((F[0]-J[0])*uB[0]+(F[1]-J[1])*uB[1])/k;
+    const rp=pp.rows.map(rw=>{const x=(rw.a.x+rw.b.x)/2;return[gp.cx+(x-Wp/2)*k*up[0],gp.cy+(x-Wp/2)*k*up[1]]}).map(P=>((J[0]-P[0])*uA[0]+(J[1]-P[1])*uA[1])/k).filter(v=>v>100&&v<4000).sort((a,b)=>a-b);
+    if(!rp.length||LB<1000)continue;const LA=rp[0],S0=[J[0]-uA[0]*LA*k,J[1]-uA[1]*LA*k],nA=[-uA[1],uA[0]],angA=Math.atan2(uA[1],uA[0]),angB=Math.atan2(uB[1],uB[0]);
+    let be=-(angB-angA);while(be>Math.PI)be-=2*Math.PI;while(be<=-Math.PI)be+=2*Math.PI;const bd=Math.round(be*1800/Math.PI)/10,st=secs[i].st;
+    st.bend=`${Math.round(LA)}/0, ${Math.round(LB)}/${bd}`;st.W=Math.round(LA)+Math.round(LB);
+    const kp={type:S.type,bend:S.bend};S.type='arch';S.bend=st.bend;const bm=bendMap(D/1000);S.type=kp.type;S.bend=kp.bend;if(!bm)continue;
+    secs[i].cpos=[S0[0]+(bm.cx*1000*k)*uA[0]-(bm.cy*1000*k)*nA[0],S0[1]+(bm.cx*1000*k)*uA[1]-(bm.cy*1000*k)*nA[1]];secs[i].ang=angA;
+    // 기둥 자리 → 펼친 길이 위치(꺾인 통로 좌표)
+    const ts=Math.tan(be/2),dev=p=>{const rx=(p[0]-S0[0])/k,ry=(p[1]-S0[1])/k,bx=rx*uA[0]+ry*uA[1],by=-(rx*nA[0]+ry*nA[1]);
+      if(bx<LA){const v=by;return{x:bx/(1-v*ts/LA),v}}const dx=bx-LA,al=dx*Math.cos(be)+by*Math.sin(be),v=-dx*Math.sin(be)+by*Math.cos(be);return{x:LA+(al-v*ts)/(1-v*ts/LB),v}};
+    ps.rows=ps.rows.map(rw=>{if(rw===mr){const pa={x:LA,p:rw.a.p,r:rw.a.r},pb={x:LA,p:rw.b.p,r:rw.b.r},va=dev(rw.a.p).v;return va>0?{a:pa,b:pb}:{a:pb,b:pa}}
+      const A=dev(rw.a.p),B=dev(rw.b.p),pa={x:A.x,p:rw.a.p,r:rw.a.r},pb={x:B.x,p:rw.b.p,r:rw.b.r};return A.v>0?{a:pa,b:pb}:{a:pb,b:pa}}).sort((p,q)=>p.a.x-q.a.x);ps.bent=1}
+  // 겹치는 기둥(0.75m 안): 낮은 구간 쪽 기둥 줄을 그 기둥 자리로 옮기고(직각 유지) 그쪽 기둥은 빼서 하나로 같이 씀. 한 줄에 하나만
+  const all=[];PS.forEach((ps,i)=>ps&&ps.rows.forEach(rw=>['a','b'].forEach(sd=>all.push({i,o:rw[sd],ps,rw}))));const cand=[];
+  for(let m=0;m<all.length;m++)for(let n=m+1;n<all.length;n++){const P=all[m],Q=all[n];if(P.i===Q.i||!P.o.p||!Q.o.p)continue;const dd=Math.hypot(P.o.p[0]-Q.o.p[0],P.o.p[1]-Q.o.p[1])/k;if(dd>750)continue;
+    const [lo,hi]=P.ps.eave<=Q.ps.eave?[P,Q]:[Q,P];if(lo.ps.bent)continue;const g=G[lo.i],W=+secs[lo.i].st.W,px=(Math.cos(g.a)*(hi.o.p[0]-g.cx)+Math.sin(g.a)*(hi.o.p[1]-g.cy))/k+W/2;cand.push({lo,dd,px,ok:px>=-50&&px<=W+50})}
+  cand.sort((a,b)=>(b.ok-a.ok)||a.dd-b.dd);const done=new Set();for(const c of cand){if(done.has(c.lo.rw)||!c.ok)continue;done.add(c.lo.rw);const W=+secs[c.lo.i].st.W,x=Math.max(0,Math.min(W,c.px));c.lo.rw.a.x=c.lo.rw.b.x=x;c.lo.o.sk=1}
   secs.forEach((q,i)=>{const ps=PS[i];if(!ps)return;const r=v=>Math.round(v.x/10)*10+(v.sk?'*':'');q.st.frames=ps.rows.map(rw=>r(rw.a)).join(',');q.st.frames2=ps.rows.map(rw=>r(rw.b)).join(',');if(ps.ci>=100&&ps.ci<=1500)q.st.colIn=ps.ci;q.postsPlan=ps.rows.length})}
 function secPlace(secs){const d=DW.find(d=>secSplit(d)),sp=d&&secSplit(d);
   const num=(k,v,vt)=>{if(!sp)return null;const t=d.tx.find(t=>+String(t.s).replace(/,/g,'')===v&&!!t.v===vt&&sp.who(t.x,t.y)===k);return t||null};
@@ -878,7 +897,7 @@ async function recognizeSecs(ns){const out=[],keep=snapSec();
   for(const k of ns){const r=secParse(secView(k));if(!r||(!r.span&&!r.len))continue;const ty=r.type==='mono'?'free':r.type;Object.assign(S,cp(DEF[ty]||{}),{rows:cp(DEF.free.rows)});
     applyRec(r,true);S.note=`[차양 ${k}구간] `+S.note;out.push({n:k,name:`차양 ${k}구간`,st:snapSec(),r})}
   if(out.length<2){Object.assign(S,keep);return false}
-  secPlace(out);out.forEach(q=>{Object.assign(S,cp(q.st));autoTruss();q.st=snapSec()});S.secs=out.map(({r,...q})=>q);S.cur=0;Object.assign(S,cp(S.secs[0].st));
+  secPlace(out);out.forEach(q=>{Object.assign(S,cp(q.st));fitGrid();autoTruss();q.st=snapSec()});S.secs=out.map(({r,...q})=>q);S.cur=0;Object.assign(S,cp(S.secs[0].st));
   S.secNote=`이 도면에는 차양이 ${out.length}개 구간(${out.map(q=>{const st=q.st;return`${q.n}구간 ${st.H}×${st.W}`}).join(', ')})으로 나뉘어 있어서, 배치도대로 붙여 한 3D에 같이 놓았어요. 아래 구간 버튼으로 바꿔 가며 치수·색을 고칠 수 있어요 (3D에서 다른 구간 지붕을 눌러도 바뀌어요).`;
   S.ready=true;UNDO.length=0;setInputs();all();secNoteShow();renderSecs();$('dims').open=true;stage(2);return true}
 async function recognize(){

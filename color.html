@@ -240,6 +240,7 @@ body.dragging::after{content:'여기에 놓으면 도면으로 넣어요';positi
         <label data-ty="step">앞 곡선 처마 반지름 (mm)<input type="number" id="stR" min="0" step="10"></label>
         <label data-ty="step">뒤 끝~뒤 기둥 (mm, 맨 위 구간)<input type="number" id="stY1" min="0" step="10"></label>
         <label data-ty="step">뒤 끝~앞 기둥 (mm)<input type="number" id="stY2" min="0" step="10"></label>
+        <label data-ty="step">맨 위 계단참 높이 (mm, 비우면 자동)<input type="number" id="stGt" min="0" step="10"></label>
       </div>
       <label style="margin-top:10px" data-ty="arch stand"><span data-ty="arch">기둥 줄 위치</span><span data-ty="stand">앞 기둥 위치</span> (mm, 길이 방향 한쪽 끝부터, 쉼표)<input type="text" id="frames" inputmode="numeric"></label>
       <label data-ty="flow" style="margin-top:10px">지붕 구간 (mm, 위쪽 끝부터 지붕을 따라 잰 길이, 경사 구간은 뒤에 '경사')<input type="text" id="fseg" placeholder="4400, 4000경사, 1500, 4600경사, 800"></label>
@@ -574,15 +575,16 @@ async function readFile(f){
 async function addFiles(files){/* 한 번에 고른 파일만 새 도면: 전에 넣은 도면·구간·차양은 지우고 새로 인식 */DW.length=0;S.secs=null;S.cur=0;SITES=null;SITE=-1;renderSites();renderSecs();renderFiles();
   const cad=[...files].filter(CX.isCad);if(cad.length){for(const f of cad)await CX.importFile(f);files=[...files].filter(f=>!CX.isCad(f));if(!files.length)return}
   const list=[...files].slice(0,3-DW.length);if(!list.length){ovMsg('도면은 3장까지 넣을 수 있어요.');return}
-  if(ST!==1)stage(1);$('ov').classList.remove('idle');$('ovT').textContent='도면 읽는 중…';ovMsg('파일을 열고 있어요.');
+  if(ST!==1)stage(1);$('ov').classList.remove('idle');$('ovT').textContent='도면을 인식 중이에요…';ovMsg('파일을 열고 있어요.');
   for(const f of list){try{const d=await readFile(f);d.img=await new Promise(res=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>res(null);im.src=d.src});if(d.img)DW.push(d)}catch(e){ovMsg(f.name+'을(를) 열지 못했어요. PDF나 이미지 파일인지 확인해 주세요.')}}
-  renderFiles();recognize();
+  renderFiles();if(!DW.length){ovFail('넣은 파일을 열지 못했어요. PDF·이미지·엑셀·CAD(dxf, dwg) 파일인지 확인해 주세요.');return}recognize();
 }
 document.querySelectorAll('input[data-add]').forEach(inp=>inp.addEventListener('change',()=>{const fs=[...inp.files];inp.value='';if(fs.length)addFiles(fs)}));
 document.addEventListener('click',e=>{const b=e.target.closest('[data-rmd]');if(!b)return;e.preventDefault();DW.splice(+b.dataset.rmd,1);if(SITES){SITES=null;SITE=-1;renderSites()}renderFiles();if(!DW.length){S.ready=false;stage(1)}else if(ST===1)ovState()});
 // ---- 도면 인식 (무료: CAD PDF 안의 글자에서 치수를 읽어 구조 형식에 맞게 채움)
 let READING=null;
 function ovMsg(t){$('ovP').textContent=t}
+function ovFail(t){ovState();$('ovT').textContent='도면을 인식하지 못했어요';ovMsg(t)}
 function ovState(){
   $('ov').classList.add('idle');
   $('ovT').textContent=DW.length?`도면 ${DW.length}장 — 더 넣거나 3D를 만들어 보세요`:'도면을 넣어주세요';
@@ -929,17 +931,65 @@ async function recognizeSecs(ns){const out=[],keep=snapSec();
   secPlace(out);out.forEach(q=>{Object.assign(S,cp(q.st));fitGrid();autoTruss();q.st=snapSec()});S.secs=out.map(({r,...q})=>q);S.cur=0;Object.assign(S,cp(S.secs[0].st));
   S.secNote=`이 도면에는 차양이 ${out.length}개 구간(${out.map(q=>{const st=q.st;return`${q.n}구간 ${st.H}×${st.W}`}).join(', ')})으로 나뉘어 있어서, 배치도대로 붙여 한 3D에 같이 놓았어요. 아래 구간 버튼으로 바꿔 가며 치수·색을 고칠 수 있어요 (3D에서 다른 구간 지붕을 눌러도 바뀌어요).`;
   S.ready=true;UNDO.length=0;setInputs();all();secNoteShow();renderSecs();$('dims').open=true;stage(2);return true}
-async function recognize(){
+async function recognize(){try{await recognize0()}catch(e){console.error(e);ovFail('도면 치수를 읽다가 문제가 생겼어요. "도면 다시 인식"을 누르거나 치수를 직접 입력해 주세요.')}}
+// ===== 배치도 + 입면도 + 구간별 단면도 묶음(예: 율천고 — 계단 위 계단형 1구간 + 옆 경사 차양 2-1·2-2구간)
+// 입면도의 이어진 길이 치수(3600+8500=12100)로 구간 길이·자리, 같은 치수가 되풀이되면(3500×4) 계단형 구간, 단면도로 높이·기둥 자리, 배치도로 폭 방향 자리
+function elevSecs(){const LRE=/차\s*양\s*(\d{1,2}(?:\s*-\s*\d{1,2})?)\s*구\s*간/,idOf=s=>{const m=String(s).match(LRE);return m?m[1].replace(/\s/g,''):null};
+  const E=DW.find(d=>/입\s*면\s*도/.test(d.text||'')&&(d.tx||[]).some(t=>idOf(t.s)));if(!E)return false;
+  const P=DW.find(d=>d!==E&&/배\s*치\s*도|평\s*면\s*도(?!\s*의)/.test(d.text||''));
+  const nv=t=>+String(t.s).replace(/,/g,''),isN=t=>/^\d{2,5}(\.\d+)?$/.test(String(t.s).replace(/,/g,''));
+  const SD=DW.filter(d=>d!==E&&d!==P&&/단\s*면\s*도/.test(d.text||'')).map(d=>{const ids=[...new Set((d.tx||[]).map(t=>idOf(t.s)).filter(Boolean))];return ids.length===1?{d,id:ids[0]}:null}).filter(Boolean);
+  if(SD.length<2||new Set(SD.map(q=>q.id)).size!==SD.length)return false;
+  const H=E.tx.filter(t=>isN(t)&&!t.v&&!(+t.a)).map(t=>({v:Math.round(nv(t)),x:t.x})),lab=id=>E.tx.find(t=>idOf(t.s)===id);
+  // 입면도 이어진 치수: a+b=T (글자 가운데 사이 거리로 축척 확인)
+  let ch=null;for(const T of H)for(const a of H)for(const b of H){if(a===b||a.x>=b.x||a.v+b.v!==T.v)continue;const k=(b.x-a.x)/((a.v+b.v)/2);if(!(k>.02&&k<50))continue;const x0=a.x-a.v/2*k;if(Math.abs(x0+T.v/2*k-T.x)>T.v*k*.03)continue;if(!ch)ch={k,x0,parts:[a,b],T}}
+  if(!ch)return false;const k=ch.k,X=x=>(x-ch.x0)/k;
+  const out=[];
+  for(const {d,id} of SD){const hs=d.tx.filter(t=>isN(t)&&!t.v&&!(+t.a)).map(t=>({v:Math.round(nv(t)),x:t.x})),vs=d.tx.filter(t=>isN(t)&&t.v).map(t=>Math.round(nv(t)));
+    const tot=Math.max(0,...hs.map(t=>t.v)),Tt=hs.find(t=>t.v===tot);let parts=null;
+    for(const a of hs)for(const b of hs)for(const c of hs)if(!parts&&a!==b&&b!==c&&a!==c&&a.x<b.x&&b.x<c.x&&a.v+b.v+c.v===tot)parts=[a.v,b.v,c.v];
+    const big=vs.filter(v=>v>=1500).sort((x,y)=>y-x)[0],sm=vs.filter(v=>v>=200&&v<1500).sort((x,y)=>y-x)[0];
+    const rep=H.filter(t=>t.v===tot);
+    if(parts){// 경사 차양: 길이 = 입면도에서 그 구간 이름표에 가장 가까운 이어진 치수
+      const L=lab(id),seg=L?ch.parts.slice().sort((p,q)=>Math.abs(p.x-L.x)-Math.abs(q.x-L.x))[0]:null;if(!seg)return false;
+      out.push({id,kind:'shed',len:seg.v,X0:X(seg.x)-seg.v/2,span:tot,parts,hF:big||3000,rise:sm||700,dia:165.2})}
+    else if(rep.length>=2){// 계단형: 같은 구간 길이가 입면도에 되풀이됨
+      const xs=rep.map(t=>X(t.x)).sort((a,b)=>a-b),p=Math.round((xs[xs.length-1]-xs[0])/(xs.length-1)/10)*10;
+      out.push({id,kind:'step',n:rep.length,L:tot,pitch:p,Xlo:xs[0]-tot/2,Xhi:xs[xs.length-1]+tot/2,hgt:big||2600,drop:sm||900})}
+    else return false}
+  const sh=out.filter(q=>q.kind==='shed');if(!sh.length)return false;const Wf=Math.max(...sh.map(q=>q.span));
+  // 계단형 구간 폭: 배치도 가로 치수 중 다른 구간 폭이 아닌 것, 그 구간 이름표에 가까운 것
+  const used=new Set([Wf,...sh.map(q=>q.span),ch.T.v,...ch.parts.map(p=>p.v)]);
+  for(const q of out.filter(q=>q.kind==='step')){let w=0;if(P){const pl=P.tx.find(t=>idOf(t.s)===q.id),c=P.tx.filter(t=>isN(t)&&!t.v&&!(+t.a)&&!used.has(Math.round(nv(t)))&&nv(t)>=1500&&nv(t)<=8000);
+      if(c.length)w=Math.round(nv(pl?c.sort((a,b)=>Math.hypot(a.x-pl.x,a.y-pl.y)-Math.hypot(b.x-pl.x,b.y-pl.y))[0]:c[0]))}q.W=w||3000}
+  const keep=snapSec(),secs=[];
+  out.sort((a,b)=>a.id.localeCompare(b.id,undefined,{numeric:true})).forEach(q=>{
+    if(q.kind==='shed'){Object.assign(S,cp(DEF.free),{type:'free',W:q.len,H:q.span,split:String(q.span),fhF:q.hF,fhB:q.hF+q.rise,fyp:0,fcurve:'line',feave:600,fstairs:false});
+      // 기둥 줄: 낮은 앞 끝(곡선 처마 쪽)에서 잰 거리. 넓은 구간은 옆 좁은 구간의 뒤 기둥 줄도 이어받음
+      const ys=[q.parts[2],q.span-q.parts[0]];for(const o of sh)if(o!==q&&o.span<q.span)ys.push(o.span-o.parts[0]);
+      S.rows=[...new Set(ys.map(v=>Math.round(v)))].sort((a,b)=>a-b).map(y=>({y,base:'',d:q.dia,frames:'',truss:false}));
+      S.note=`[차양 ${q.id}구간] 한쪽으로 기운 경사 차양(낮은 끝이 곡선으로 꺾임)으로 알아봤어요. 길이 ${q.len}(입면도), 폭 ${q.parts.join('+')}=${q.span}, 낮은 쪽 높이 ${q.hF}, 높은 쪽 +${q.rise}(단면도).`;
+      fitGrid();autoTruss();secs.push({n:secs.length+1,name:`차양 ${q.id}구간`,st:snapSec(),ax:q.X0+q.len/2,az:Wf-q.span/2,rot:0,flip:true})}
+    else{const Re=600;Object.assign(S,cp(DEF.step),{type:'step',stN:q.n,H:q.L,W:q.W,stP:q.pitch,stD:q.drop,stHc:q.hgt+q.drop,stR:Re,stFall:Math.max(0,q.drop-Re),stY1:100,stY2:'',stairs:true,stGt:Math.max((q.n-1)*q.drop+900,Math.max(...sh.map(o=>o.hF+o.rise))+60-(q.hgt+q.drop)+q.n*q.drop)});
+      S.note=`[차양 ${q.id}구간] 계단 위 계단형 차양으로 알아봤어요. ${q.n}구간 × ${q.L}(간격 ${q.pitch}, 구간마다 ${q.drop} 내려감), 폭 ${q.W}(배치도), 기둥 높이 ${q.hgt}(단면도).`;
+      fitGrid();autoTruss();secs.push({n:secs.length+1,name:`차양 ${q.id}구간`,st:snapSec(),ax:(q.Xlo+q.Xhi)/2,az:q.W/2,rot:STEPROT,flip:false,step:1})}});
+  if(secs.length<2){Object.assign(S,keep);return false}
+  S.secs=secs;S.cur=0;Object.assign(S,cp(secs[0].st));
+  S.secNote=`이 도면 묶음(배치도·입면도·단면도 ${DW.length}장)에는 차양이 ${secs.length}개 구간(${secs.map(q=>q.name.replace('차양 ','')+' '+(q.st.type==='step'?`계단형 ${q.st.stN}구간`:`${q.st.W}×${q.st.H}`)).join(', ')})으로 나뉘어 있어서, 입면도·배치도대로 한 3D에 같이 놓았어요. 아래 구간 버튼으로 바꿔 가며 치수·색을 고칠 수 있어요.`;
+  S.ready=true;UNDO.length=0;setInputs();all();secNoteShow();renderSecs();$('dims').open=true;stage(2);return true}
+let STEPROT=90;
+async function recognize0(){
   if(!DW.length){ovState();return}
-  $('ov').classList.remove('idle');$('ovT').textContent='도면 인식 중…';ovMsg('도면 안의 치수 글자를 읽고 있어요.');
+  $('ov').classList.remove('idle');$('ovT').textContent='도면을 인식 중이에요…';ovMsg('도면 안의 치수 글자를 읽고 있어요.');
   await new Promise(r=>setTimeout(r,300));
   const pics=DW.filter(d=>!d.text&&!d.ocrFail),inClaude=!!window.claude;
   if(inClaude)pics.forEach(d=>d.ocrFail=1);
   for(let i=0;i<pics.length&&!inClaude;i++){const d=pics[i];
     ovMsg(`그림 도면${pics.length>1?' '+(i+1)+'/'+pics.length:''}에서 숫자를 읽는 중이에요. 처음 한 번은 인식 프로그램을 내려받느라 조금 더 걸려요.`);
-    try{await ocrDrawing(d,p=>{$('ovT').textContent=`그림 속 숫자 읽는 중… ${Math.round(p*100)}%`})}catch(e){d.ocrFail=1}}
+    try{await ocrDrawing(d,p=>{$("ovT").textContent=`도면을 인식 중이에요… ${Math.round(p*100)}%`})}catch(e){d.ocrFail=1}}
   renderFiles();
 
+  if(elevSecs())return
   {const ns=secNums();if(ns.length>=2&&await recognizeSecs(ns))return}
   // 위치가 다른 차양 여럿 중 하나(배치도+단면도 묶음): 아치형이 아니면 배치도 길이·기둥 간격과 단면도 높이·기둥 자리로 읽음
   if(SITES&&SITES[SITE]){const r0=parseDwg();if(r0&&r0.type!=='arch'){const r=secParse(DW);if(r&&r.sec){applyRec(r);return}}}
@@ -947,7 +997,7 @@ async function recognize(){
   if(!r||(!r.span&&!r.len)){
     // 숫자를 못 읽으면 형식만 골라 받고, 그 형식의 기본 치수로 3D를 먼저 보여 줌
     const why=DW.some(d=>d.ocrFail&&!d.text)?(window.claude?'Claude 화면 안에서는 그림 속 숫자 인식이 동작하지 않아요(회사 홈페이지·PC에서 열면 동작해요).':'그림 속 숫자 인식 프로그램을 불러오지 못했어요(인터넷 연결 확인).'):'도면에서 치수를 알아보지 못했어요.';
-    ovState();$('ovT').textContent='어떤 형식의 차양인가요?';ovMsg(why+' 형식을 고르면 기본 치수로 3D를 먼저 보여 드리고, 치수는 그 다음에 고칠 수 있어요.');
+    ovState();$('ovT').textContent='도면을 인식하지 못했어요';ovMsg(why+' 아래에서 차양 형식을 고르면 기본 치수로 3D를 먼저 보여 드리고, 치수는 그 다음에 고칠 수 있어요.');
     $('ovGo').hidden=true;$('tyStand').hidden=$('tyArch').hidden=$('tyFree').hidden=$('tyStep').hidden=$('tyFlow').hidden=false;FAILWHY=why;return}
   applyRec(r);
 }
@@ -991,7 +1041,7 @@ function applyRec(r,quiet){
 }
 
 // ---- 입력
-const NUMK=['skew','feave','flH','flAng','flPy','stN','stP','stD','stHc','stFall','stR','stY1','stY2','W','H','pw','eave','crown','roofR','colIn','hF','rise','y1','y2','fhF','fhB','fyp','fhp','fs0','fsn','ftr','frs'],INK=['bend','skew','feave','flH','flAng','flPy','flRows','fseg','fpos','stN','stP','stD','stHc','stFall','stR','stY1','stY2','W','H','pw','split','site','eave','crown','roofR','colIn','frames','frames2','hF','rise','y1','y2','type','fhF','fhB','fyp','fhp','fcurve','fs0','fsn','ftr','frs'];
+const NUMK=['stGt','skew','feave','flH','flAng','flPy','stN','stP','stD','stHc','stFall','stR','stY1','stY2','W','H','pw','eave','crown','roofR','colIn','hF','rise','y1','y2','fhF','fhB','fyp','fhp','fs0','fsn','ftr','frs'],INK=['bend','skew','stGt','feave','flH','flAng','flPy','flRows','fseg','fpos','stN','stP','stD','stHc','stFall','stR','stY1','stY2','W','H','pw','split','site','eave','crown','roofR','colIn','frames','frames2','hF','rise','y1','y2','type','fhF','fhB','fyp','fhp','fcurve','fs0','fsn','ftr','frs'];
 let LASTTY=null;
 function tyUI(){const st=S.type==='step';$('mCol').textContent=st?'구간 통째로':'열 단위';$('mCell').textContent=st?'지붕재 한 장씩':'칸 단위';
   if(st&&LASTTY!=='step'&&S.mode!=='cell')setMode('cell');LASTTY=S.type;document.querySelectorAll('#dims [data-ty],#dims [data-ty] [data-ty]').forEach(e=>e.hidden=!e.dataset.ty.split(' ').includes(S.type));renderRows()}
@@ -1170,7 +1220,7 @@ function stepGeo(){
   const prof=u=>u<=uf?-fall*u/Math.max(uf,.01):-fall-Re+Math.sqrt(Math.max(0,Re*Re-(u-uf)**2));
   const D=(n-1)*p+L,stairs=S.stairs!==false&&n>1;
   // 바닥: 맨 위 단(첫 구간 아래) → 계단으로 마지막 구간 앞 기둥 조금 앞까지 내려감
-  const ys0=Math.min(p-.2,L-.2),ye=(n-1)*p+Math.max(y2-.45,y1+.3),Gt=stairs?(n-1)*drop+.9:0;
+  const ys0=Math.min(p-.2,L-.2),ye=(n-1)*p+Math.max(y2-.45,y1+.3),Gt=stairs?(mm(S.stGt)||(n-1)*drop+.9):0;
   const ground=y=>!stairs?0:y<=ys0?Gt:y>=ye?0:Gt*(1-(y-ys0)/(ye-ys0));
   const secs=Array.from({length:n},(_,i)=>({y0:i*p,zb:stairs?Gt+hc-i*drop:hc+(n-1-i)*drop}));
   // 단면 미리보기용: 그 위치 위에 있는 지붕 중 가장 높은 것
@@ -1821,7 +1871,7 @@ function apply(put,grid,note){S.secs=null;
   S.note=note;setInputs();all();$('recNote').textContent=note;$('recNote').hidden=false;$('dims').open=true;stage(2)}
 async function importFile(f){SITES=null;SITE=-1;renderSites();
   const ext=(f.name.split('.').pop()||'').toLowerCase();
-  if(ST!==1)stage(1);$('ov').classList.remove('idle');$('ovT').textContent=f.name+' 읽는 중…';ovMsg(ext==='dxf'||ext==='dwg'?'CAD 도면에서 지붕 외곽과 기둥을 찾고 있어요.':'엑셀에서 치수를 읽고 있어요.');
+  if(ST!==1)stage(1);$('ov').classList.remove('idle');$('ovT').textContent='도면을 인식 중이에요…';ovMsg(f.name+' — '+(ext==='dxf'||ext==='dwg'?'CAD 도면에서 지붕 외곽과 기둥을 찾고 있어요.':'엑셀에서 치수를 읽고 있어요.'));
   try{
     const buf=await f.arrayBuffer();
     if(ext==='dxf'||ext==='dwg'){
@@ -1829,8 +1879,12 @@ async function importFile(f){SITES=null;SITE=-1;renderSites();
       const text=head.startsWith('AC10')?await dwgToDxf(buf):dxfText(buf);
       ovMsg('도면 안의 글자와 치수를 찾는 중이에요…');await new Promise(r=>setTimeout(r,20));
       const d=dxfDrawing(text);
-      if(!d.text.trim()&&!d.src){ovState();$('ovT').textContent='CAD 도면이 비어 있어요';ovMsg('모형(Model) 공간에 그려진 도면인지 확인해 주세요.');return}
+      if(!d.text.trim()&&!d.src){ovFail('CAD 도면이 비어 있어요. 모형(Model) 공간에 그려진 도면인지 확인해 주세요.');return}
       if(DW.length>=3){ovState();ovMsg('도면은 3장까지 넣을 수 있어요. 하나를 빼고 넣어 주세요.');return}
+      // 도면 틀이 여러 장: 한 현장 도면 묶음(8장 이하)이면 전부 같이 인식, 아주 많으면(여러 제품 모음) 고르게 함
+      if(d.sheets.length>=2&&d.sheets.length<=8){const lab={};d.sheets.forEach(sh=>lab[sh.label]=(lab[sh.label]||0)+1);
+        for(let i=0;i<d.sheets.length;i++){const sh=d.sheets[i];ovMsg(`${f.name} — 도면 ${i+1}/${d.sheets.length}장 읽는 중이에요.`);await new Promise(r=>setTimeout(r,10));const d2=dxfDrawing(d.parsed,sh);if(d2&&((d2.text||'').trim()||d2.src))await addDrawing(`${f.name} · ${sh.label}${lab[sh.label]>1?' ('+(d.sheets.slice(0,i+1).filter(x=>x.label===sh.label).length)+')':''}`,d2,true)}
+        renderFiles();await recognize();return}
       if(d.sheets.length>=2)return pickSheet(f.name,d);
       await addDrawing(f.name,d);
     }else{
@@ -1844,11 +1898,11 @@ async function importFile(f){SITES=null;SITE=-1;renderSites();
           if(p.kind==='emf'){const d=d0;if(d.n<3)continue;await addDrawing(`${f.name} · ${p.sheet}`,d,true);added++}
           else{const url=URL.createObjectURL(new Blob([p.data],{type:p.mime})),im=await new Promise(res=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src=url});if(!im||im.width<900)continue;
             const c=document.createElement('canvas');c.width=im.width;c.height=im.height;c.getContext('2d').drawImage(im,0,0);DW.push({name:`${f.name} · ${p.sheet}`,src:c.toDataURL('image/jpeg',.9),text:'',img:im});added++}}
-        if(added){renderFiles();await recognize();return}ovState();$('ovT').textContent='엑셀에서 치수를 찾지 못했어요';ovMsg('"엑셀 양식 받기"로 받은 양식처럼 A열에 항목, B열에 값(mm)을 적어 주세요.');return}
+        if(added){renderFiles();await recognize();return}ovFail('엑셀에서 치수를 찾지 못했어요. "엑셀 양식 받기"로 받은 양식처럼 A열에 항목, B열에 값(mm)을 적어 주세요.');return}
       const names=Object.keys(put).map(k=>(F.find(f=>f[0]===k)||[,k])[1]);
       apply(put,grid,`엑셀(${f.name})에서 ${names.length}개 항목을 읽었어요: ${names.join(', ')}${grid?' + 색상 배치':''}. 다르면 아래에서 고치면 3D에 바로 반영돼요.`);
     }
-  }catch(e){ovState();$('ovT').textContent='파일을 읽지 못했어요';ovMsg(e.message||'파일 형식을 확인해 주세요.')}
+  }catch(e){ovFail('파일을 읽지 못했어요. '+(e.message||'파일 형식을 확인해 주세요.'))}
 }
 // 한 엑셀에 위치가 다른 차양이 여럿(배치도가 따로 따로, 예: 야외 학습장 + 분리수거장 앞) → 차양마다 따로 3D, 위 버튼으로 바꿔 봄
 // 배치도마다 한 묶음: 뒤따르는 단면도는 물품식별번호가 같은 배치도, 없으면 바로 앞 배치도에 붙임. 차양이 아닌 묶음(데크 등)은 뺌
@@ -1870,7 +1924,7 @@ async function addDrawing(name,d,quiet){
 function pickSheet(name,d){ovState();$('ovGo').hidden=true;$('ovT').textContent=`이 파일에 도면이 ${d.sheets.length}장 들어 있어요`;ovMsg('3D로 만들 도면을 골라 주세요. (도면 틀 오른쪽 아래 품목명 기준)');
   const box=document.createElement('div');box.id='ovPick';box.className='row';box.style.cssText='flex-wrap:wrap;justify-content:center;gap:8px;margin:10px 0;max-height:220px;overflow:auto';
   d.sheets.slice(0,60).forEach((sh,i)=>{const b=document.createElement('button');b.className='btn';b.type='button';b.textContent=sh.label+(d.sheets.filter(x=>x.label===sh.label).length>1?` (${d.sheets.filter((x,j)=>x.label===sh.label&&j<=i).length})`:'');
-    b.onclick=async()=>{box.remove();$('ov').classList.remove('idle');$('ovT').textContent=sh.label+' 읽는 중…';await new Promise(r=>setTimeout(r,20));const d2=dxfDrawing(d.parsed,sh);await addDrawing(`${name} · ${sh.label}`,d2)};box.appendChild(b)});
+    b.onclick=async()=>{box.remove();$('ov').classList.remove('idle');$('ovT').textContent='도면을 인식 중이에요…';ovMsg(sh.label+' 도면을 읽고 있어요.');await new Promise(r=>setTimeout(r,20));const d2=dxfDrawing(d.parsed,sh);await addDrawing(`${name} · ${sh.label}`,d2)};box.appendChild(b)});
   $('ovP').after(box)}
 const isCad=f=>/\.(xlsx|xls|csv|dxf|dwg)$/i.test(f.name);
 const base=()=>(S.site||'차양').replace(/[\\/:*?"<>|]/g,'').trim()||'차양';

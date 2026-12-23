@@ -271,6 +271,7 @@ body.dragging::after{content:'여기에 놓으면 도면으로 넣어요';positi
       <label class="chk" data-ty="stand step flow"><input type="checkbox" id="stairs"> <span data-ty="flow">계단 (지붕을 따라 계단참·계단, 기둥이 그 위에 섬)</span><span data-ty="stand">스탠드 계단 (단 높이 300 · 너비 600, 기둥이 계단 위에 섬)</span><span data-ty="step">계단 (구간을 따라 내려가는 계단, 기둥이 계단 위에 섬)</span></label>
       <label class="chk" data-ty="arch stand"><input type="checkbox" id="truss"> <span data-ty="arch">아치 방향 트러스</span><span data-ty="stand">폭 방향 트러스 (앞·뒤 기둥 사이 곡선 보)</span> (상현·하현 ㅁ80×80 + 사재 Ø63.5)</label>
       <label class="chk" data-ty="arch stand"><input type="checkbox" id="trussL"> 길이 방향 트러스 (기둥 줄을 따라)</label>
+      <label class="chk" data-ty="free"><input type="checkbox" id="ftx"> 폭 방향 트러스 (기둥 위, 앞·뒤 기둥 줄 사이 지붕 밑)</label>
       <p class="hint" data-ty="arch stand free" style="margin:4px 0 0">트러스는 구조계산 기준대로 4m가 넘는 방향에만 자동으로 넣어요. 체크를 바꾸면 그대로 따라요.</p>
       <div class="row" style="margin-top:12px"><button class="btn pri" id="manGo" data-st="1">이 치수로 3D 보기</button><button class="btn" id="xlOut2" type="button">치수 엑셀로 저장</button></div>
     </details>
@@ -518,7 +519,7 @@ function autoTruss(){if(S.trussManual)return;const H=+S.H||0;
   if(S.type==='arch'){S.truss=H>4000;const M=archGeo(),fc=M.fr.map((x,i)=>(x+M.fr2[i])/2).sort((a,b)=>a-b),cut=[-1e9,...(M.bend?M.bend.js:[]),1e9];let need=false;
     for(let k=0;k+1<cut.length;k++){const q=fc.filter(x=>x>=cut[k]-.3&&x<=cut[k+1]+.3);if(q.length>=2&&((q[q.length-1]-q[0])/(q.length-1)>4||maxGap(q)>4.5))need=true}S.trussL=need}else if(S.type==='stand'){S.trussL=maxGap(standGeo().f1)>4;S.truss=H>4000}
   else if(S.type==='free'&&S.rows&&S.rows.length){const want=maxGap(freeGeo().rows[0].fr)>4;if(!!S.rows[0].truss!==want){S.rows[0].truss=want;renderRows()}}
-  const a=$('truss'),b=$('trussL');if(a)a.checked=!!S.truss;if(b)b.checked=!!S.trussL}
+  const a=$('truss'),b=$('trussL'),c=$('ftx');if(a)a.checked=!!S.truss;if(b)b.checked=!!S.trussL;if(c)c.checked=!!S.ftx}
 function all(){{const bs=bendSegs();if(bs){S.W=bs.reduce((a,g)=>a+g.L,0);const w=$('W');if(w)w.value=S.W}}autoTruss();fitGrid();renderPresets();draw();drawSec();renderQty();save();D3.s=D3.r=true;if(T&&T.loop)sync3D()}
 const msg=t=>{$('msg').textContent=t};
 
@@ -574,7 +575,7 @@ async function readFile(f){
   const src=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(f)});return{name:f.name,src,text:'',vtext:''}}
 async function addFiles(files){/* 한 번에 고른 파일만 새 도면: 전에 넣은 도면·구간·차양은 지우고 새로 인식 */DW.length=0;S.secs=null;S.cur=0;SITES=null;SITE=-1;renderSites();renderSecs();renderFiles();
   const cad=[...files].filter(CX.isCad);if(cad.length){for(const f of cad)await CX.importFile(f);files=[...files].filter(f=>!CX.isCad(f));if(!files.length)return}
-  const list=[...files].slice(0,3-DW.length);if(!list.length){ovMsg('도면은 3장까지 넣을 수 있어요.');return}
+  const list=[...files].slice(0,8-DW.length);if(!list.length){ovMsg('도면은 8장까지 넣을 수 있어요.');return}
   if(ST!==1)stage(1);$('ov').classList.remove('idle');$('ovT').textContent='도면을 인식 중이에요…';ovMsg('파일을 열고 있어요.');
   for(const f of list){try{const d=await readFile(f);d.img=await new Promise(res=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>res(null);im.src=d.src});if(d.img)DW.push(d)}catch(e){ovMsg(f.name+'을(를) 열지 못했어요. PDF나 이미지 파일인지 확인해 주세요.')}}
   renderFiles();if(!DW.length){ovFail('넣은 파일을 열지 못했어요. PDF·이미지·엑셀·CAD(dxf, dwg) 파일인지 확인해 주세요.');return}recognize();
@@ -588,8 +589,8 @@ function ovFail(t){ovState();$('ovT').textContent='도면을 인식하지 못했
 function ovState(){
   $('ov').classList.add('idle');
   $('ovT').textContent=DW.length?`도면 ${DW.length}장 — 더 넣거나 3D를 만들어 보세요`:'도면을 넣어주세요';
-  $('ovP').textContent=DW.length?'평면도·정면도·단면도가 다 있어야 치수가 정확해요. 3장까지 넣을 수 있어요.':'평면도·정면도·단면도(측면도)를 1~3장 넣으면 치수를 읽어서 3D로 만들어 드려요. 한 장에 다 그려진 도면도 돼요. CAD 도면(DXF)이나 엑셀 치수표를 넣으면 숫자를 그대로 읽어서 가장 정확해요.';
-  $('ovGo').hidden=!DW.length;$('dropMain').hidden=DW.length>=3;$('tyStand').hidden=$('tyArch').hidden=$('tyFree').hidden=$('tyStep').hidden=$('tyFlow').hidden=true;const pk=$('ovPick');if(pk)pk.remove();
+  $('ovP').textContent=DW.length?'평면도·정면도·단면도가 다 있어야 치수가 정확해요. 8장까지 넣을 수 있어요.':'평면도·정면도·단면도(측면도)를 1~3장 넣으면 치수를 읽어서 3D로 만들어 드려요. 한 장에 다 그려진 도면도 돼요. CAD 도면(DXF)이나 엑셀 치수표를 넣으면 숫자를 그대로 읽어서 가장 정확해요.';
+  $('ovGo').hidden=!DW.length;$('dropMain').hidden=DW.length>=8;$('tyStand').hidden=$('tyArch').hidden=$('tyFree').hidden=$('tyStep').hidden=$('tyFlow').hidden=true;const pk=$('ovPick');if(pk)pk.remove();
 }
 // ---- 그림 도면 숫자 읽기 (무료 OCR: Tesseract) — 진한 글자 / 색 글자 / 세로 글자를 따로 읽어 합침
 const TESS='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';let OCRW=null;
@@ -911,7 +912,7 @@ function secPlace(secs){const d=DW.find(d=>secSplit(d)),sp=d&&secSplit(d);
     const fr=String(nb.st.type==='free'?nb.st.rows[0].frames:nb.st.frames).split(/[,\s]+/).map(Number).filter(isFinite),loc=fr.map(f=>Math.round(f-(+nb.st.W)/2+(nb.ax||0)-(q.ax||0)+W/2)).filter(v=>v>=0&&v<=W);if(loc.length<2)return;
     if(st.type==='free')st.rows.forEach(r=>r.frames=loc.join(','));else{st.frames=loc.join(',');st.frames2=st.frames2?st.frames2:loc.join(',')}});
   return secs}
-const SECK=()=>[...INK.filter(k=>k!=='site'),'grid','rows','truss','trussL','trussManual','model','stairs','fstairs','note','note2'];
+const SECK=()=>[...INK.filter(k=>k!=='site'),'grid','rows','truss','trussL','trussManual','ftx','model','stairs','fstairs','note','note2'];
 const cp=o=>JSON.parse(JSON.stringify(o));
 const snapSec=()=>cp(Object.fromEntries(SECK().map(k=>[k,S[k]])));
 function secStore(){if(S.secs&&S.secs[S.cur])S.secs[S.cur].st=snapSec()}
@@ -938,14 +939,16 @@ function elevSecs(){const LRE=/차\s*양\s*(\d{1,2}(?:\s*-\s*\d{1,2})?)\s*구\s*
   const E=DW.find(d=>/입\s*면\s*도/.test(d.text||'')&&(d.tx||[]).some(t=>idOf(t.s)));if(!E)return false;
   const P=DW.find(d=>d!==E&&/배\s*치\s*도|평\s*면\s*도(?!\s*의)/.test(d.text||''));
   const nv=t=>+String(t.s).replace(/,/g,''),isN=t=>/^\d{2,5}(\.\d+)?$/.test(String(t.s).replace(/,/g,''));
+  // 돌려 놓은 PDF 쪽: 제목·구간 이름표가 세로 글자로 잡히면 그 쪽의 가로/세로 표시를 뒤집어 봄
+  const inv=d=>{const L=(d.tx||[]).filter(t=>idOf(t.s)||/[입단배]\s*[면치]\s*도/.test(t.s));return L.length>0&&L.filter(t=>t.v).length*2>L.length},hz=(d,t)=>!(+t.a)&&!!t.v===inv(d),vt=(d,t)=>!(+t.a)&&!!t.v!==inv(d);
   const SD=DW.filter(d=>d!==E&&d!==P&&/단\s*면\s*도/.test(d.text||'')).map(d=>{const ids=[...new Set((d.tx||[]).map(t=>idOf(t.s)).filter(Boolean))];return ids.length===1?{d,id:ids[0]}:null}).filter(Boolean);
   if(SD.length<2||new Set(SD.map(q=>q.id)).size!==SD.length)return false;
-  const H=E.tx.filter(t=>isN(t)&&!t.v&&!(+t.a)).map(t=>({v:Math.round(nv(t)),x:t.x})),lab=id=>E.tx.find(t=>idOf(t.s)===id);
+  const H=E.tx.filter(t=>isN(t)&&hz(E,t)).map(t=>({v:Math.round(nv(t)),x:t.x})),lab=id=>E.tx.find(t=>idOf(t.s)===id);
   // 입면도 이어진 치수: a+b=T (글자 가운데 사이 거리로 축척 확인)
   let ch=null;for(const T of H)for(const a of H)for(const b of H){if(a===b||a.x>=b.x||a.v+b.v!==T.v)continue;const k=(b.x-a.x)/((a.v+b.v)/2);if(!(k>.02&&k<50))continue;const x0=a.x-a.v/2*k;if(Math.abs(x0+T.v/2*k-T.x)>T.v*k*.03)continue;if(!ch)ch={k,x0,parts:[a,b],T}}
   if(!ch)return false;const k=ch.k,X=x=>(x-ch.x0)/k;
   const out=[];
-  for(const {d,id} of SD){const hs=d.tx.filter(t=>isN(t)&&!t.v&&!(+t.a)).map(t=>({v:Math.round(nv(t)),x:t.x})),vs=d.tx.filter(t=>isN(t)&&t.v).map(t=>Math.round(nv(t)));
+  for(const {d,id} of SD){const hs=d.tx.filter(t=>isN(t)&&hz(d,t)).map(t=>({v:Math.round(nv(t)),x:t.x})),vs=d.tx.filter(t=>isN(t)&&vt(d,t)).map(t=>Math.round(nv(t)));
     const tot=Math.max(0,...hs.map(t=>t.v)),Tt=hs.find(t=>t.v===tot);let parts=null;
     for(const a of hs)for(const b of hs)for(const c of hs)if(!parts&&a!==b&&b!==c&&a!==c&&a.x<b.x&&b.x<c.x&&a.v+b.v+c.v===tot)parts=[a.v,b.v,c.v];
     const big=vs.filter(v=>v>=1500).sort((x,y)=>y-x)[0],sm=vs.filter(v=>v>=200&&v<1500).sort((x,y)=>y-x)[0];
@@ -960,16 +963,18 @@ function elevSecs(){const LRE=/차\s*양\s*(\d{1,2}(?:\s*-\s*\d{1,2})?)\s*구\s*
   const sh=out.filter(q=>q.kind==='shed');if(!sh.length)return false;const Wf=Math.max(...sh.map(q=>q.span));
   // 계단형 구간 폭: 배치도 가로 치수 중 다른 구간 폭이 아닌 것, 그 구간 이름표에 가까운 것
   const used=new Set([Wf,...sh.map(q=>q.span),ch.T.v,...ch.parts.map(p=>p.v)]);
-  for(const q of out.filter(q=>q.kind==='step')){let w=0;if(P){const pl=P.tx.find(t=>idOf(t.s)===q.id),c=P.tx.filter(t=>isN(t)&&!t.v&&!(+t.a)&&!used.has(Math.round(nv(t)))&&nv(t)>=1500&&nv(t)<=8000);
+  for(const q of out.filter(q=>q.kind==='step')){let w=0;if(P){const pl=P.tx.find(t=>idOf(t.s)===q.id),c=P.tx.filter(t=>isN(t)&&hz(P,t)&&!used.has(Math.round(nv(t)))&&nv(t)>=1500&&nv(t)<=8000);
       if(c.length)w=Math.round(nv(pl?c.sort((a,b)=>Math.hypot(a.x-pl.x,a.y-pl.y)-Math.hypot(b.x-pl.x,b.y-pl.y))[0]:c[0]))}q.W=w||3000}
-  const keep=snapSec(),secs=[];
+  const keep=snapSec(),secs=[];let off=0;const big=sh.reduce((a,b)=>b.span>a.span?b:a);
   out.sort((a,b)=>a.id.localeCompare(b.id,undefined,{numeric:true})).forEach(q=>{
-    if(q.kind==='shed'){Object.assign(S,cp(DEF.free),{type:'free',W:q.len,H:q.span,split:String(q.span),fhF:q.hF,fhB:q.hF+q.rise,fyp:0,fcurve:'line',feave:600,fstairs:false});
+    if(q.kind==='shed'){// 연결통로(경사 차양 구간들)는 한 지붕처럼: 낮은 곡선 처마 줄을 맞추고, 좁은 구간은 넓은 구간과 같은 기울기
+      const rise=q===big?q.rise:Math.round(big.rise*(q.span-600)/Math.max(1,big.span-600));
+      Object.assign(S,cp(DEF.free),{type:'free',W:q.len,H:q.span,split:String(q.span),fhF:q.hF,fhB:q.hF+rise,fyp:0,fcurve:'line',feave:600,fstairs:false});
       // 기둥 줄: 낮은 앞 끝(곡선 처마 쪽)에서 잰 거리. 넓은 구간은 옆 좁은 구간의 뒤 기둥 줄도 이어받음
       const ys=[q.parts[2],q.span-q.parts[0]];for(const o of sh)if(o!==q&&o.span<q.span)ys.push(o.span-o.parts[0]);
-      S.rows=[...new Set(ys.map(v=>Math.round(v)))].sort((a,b)=>a-b).map(y=>({y,base:'',d:q.dia,frames:'',truss:false}));
-      S.note=`[차양 ${q.id}구간] 한쪽으로 기운 경사 차양(낮은 끝이 곡선으로 꺾임)으로 알아봤어요. 길이 ${q.len}(입면도), 폭 ${q.parts.join('+')}=${q.span}, 낮은 쪽 높이 ${q.hF}, 높은 쪽 +${q.rise}(단면도).`;
-      fitGrid();autoTruss();secs.push({n:secs.length+1,name:`차양 ${q.id}구간`,st:snapSec(),ax:q.X0+q.len/2,az:Wf-q.span/2,rot:0,flip:true})}
+      S.rows=[...new Set(ys.map(v=>Math.round(v)))].sort((a,b)=>a-b).map(y=>({y,base:'',d:q.dia,frames:'',truss:true}));S.ftx=true;S.trussManual=true;
+      S.note=`[차양 ${q.id}구간] 한쪽으로 기운 경사 차양(낮은 끝이 곡선으로 꺾임)으로 알아봤어요. 길이 ${q.len}(입면도), 폭 ${q.parts.join('+')}=${q.span}, 낮은 쪽 높이 ${q.hF}, 높은 쪽 +${q.rise}(단면도)${rise!==q.rise?` → 연결통로가 한 지붕처럼 이어지게 옆 구간과 같은 기울기로 +${rise}`:''}.`;
+      S.grid=null;fitGrid();S.grid=S.grid.map(r=>r.map((_,c)=>patColor(c+off)));off+=geo().cw.length;secs.push({n:secs.length+1,name:`차양 ${q.id}구간`,st:snapSec(),ax:q.X0+q.len/2,az:Wf-q.span/2,rot:0,flip:true})}
     else{const Re=600;Object.assign(S,cp(DEF.step),{type:'step',stN:q.n,H:q.L,W:q.W,stP:q.pitch,stD:q.drop,stHc:q.hgt+q.drop,stR:Re,stFall:Math.max(0,q.drop-Re),stY1:100,stY2:'',stairs:true,stGt:Math.max((q.n-1)*q.drop+900,Math.max(...sh.map(o=>o.hF+o.rise))+60-(q.hgt+q.drop)+q.n*q.drop)});
       S.note=`[차양 ${q.id}구간] 계단 위 계단형 차양으로 알아봤어요. ${q.n}구간 × ${q.L}(간격 ${q.pitch}, 구간마다 ${q.drop} 내려감), 폭 ${q.W}(배치도), 기둥 높이 ${q.hgt}(단면도).`;
       fitGrid();autoTruss();secs.push({n:secs.length+1,name:`차양 ${q.id}구간`,st:snapSec(),ax:(q.Xlo+q.Xhi)/2,az:q.W/2,rot:STEPROT,flip:false,step:1})}});
@@ -1001,7 +1006,7 @@ async function recognize0(){
     $('ovGo').hidden=true;$('tyStand').hidden=$('tyArch').hidden=$('tyFree').hidden=$('tyStep').hidden=$('tyFlow').hidden=false;FAILWHY=why;return}
   applyRec(r);
 }
-const DEF={free:{W:8000,H:3000,split:'3000',fhF:3000,fhB:3700,fyp:2400,fhp:3750,fcurve:'curve',fstairs:true,fs0:790,fsn:4,ftr:600,frs:300,rows:[{y:1100,base:'',d:165.2,frames:'',truss:true},{y:2300,base:'',d:127,frames:'',truss:false}]},stand:{W:8000,H:3000,split:'3000',hF:3000,rise:750,y1:1100,y2:2300,frames:'',frames2:''},arch:{W:7700,H:5100,split:'5100',eave:2600,crown:940,roofR:7073.5,colIn:500,frames:'',frames2:'',bend:'',skew:0},flow:{H:2850,pw:1000,split:'2850',fseg:'4400, 4000경사, 1500, 4600경사, 800',flH:3500,flAng:30,flRows:'1',flPy:340,fpos:'',stairs:true},step:{W:2500,H:3000,pw:1000,stN:5,stP:2500,stD:1000,stHc:2900,stFall:200,stR:500,stY1:650,stY2:2450,stairs:true}};let FAILWHY='';
+const DEF={free:{ftx:false,W:8000,H:3000,split:'3000',fhF:3000,fhB:3700,fyp:2400,fhp:3750,fcurve:'curve',fstairs:true,fs0:790,fsn:4,ftr:600,frs:300,rows:[{y:1100,base:'',d:165.2,frames:'',truss:true},{y:2300,base:'',d:127,frames:'',truss:false}]},stand:{W:8000,H:3000,split:'3000',hF:3000,rise:750,y1:1100,y2:2300,frames:'',frames2:''},arch:{W:7700,H:5100,split:'5100',eave:2600,crown:940,roofR:7073.5,colIn:500,frames:'',frames2:'',bend:'',skew:0},flow:{H:2850,pw:1000,split:'2850',fseg:'4400, 4000경사, 1500, 4600경사, 800',flH:3500,flAng:30,flRows:'1',flPy:340,fpos:'',stairs:true},step:{W:2500,H:3000,pw:1000,stN:5,stP:2500,stD:1000,stHc:2900,stFall:200,stR:500,stY1:650,stY2:2450,stairs:true}};let FAILWHY='';
 function pickType(t){Object.assign(S,DEF[t],{type:t,ready:true,model:'',trussManual:false,secs:null});S.grid=null;UNDO.length=0;S.note=FAILWHY+' '+({stand:'스탠드형',arch:'아치형',step:'계단형',flow:'계단 일체형',free:'자유형'}[t])+' 기본 치수로 보여 드려요. 아래 "치수·구조"에서 도면 치수로 고치면 3D에 바로 반영돼요.';
   setInputs();all();$('recNote').textContent=S.note;$('recNote').hidden=false;$('dims').open=true;$('tyStand').hidden=$('tyArch').hidden=$('tyFree').hidden=$('tyStep').hidden=$('tyFlow').hidden=true;stage(2)}
 $('tyStand').onclick=()=>pickType('stand');$('tyStep').onclick=()=>pickType('step');$('tyFlow').onclick=()=>pickType('flow');$('tyFree').onclick=()=>pickType('free');$('tyArch').onclick=()=>pickType('arch');
@@ -1010,7 +1015,7 @@ $('reRec').onclick=()=>{DW.forEach(d=>delete d.ocrFail);stage(1);recognize()};
 $('ovManual').onclick=()=>{$('dims').open=true;$('manGo').hidden=false;$('dims').scrollIntoView({behavior:'smooth',block:'start'})};
 $('manGo').onclick=()=>{S.ready=true;S.note='';$('recNote').hidden=true;S.grid=null;all();stage(2)};
 function applyRec(r,quiet){
-  if(!quiet)S.secs=null;S.type=r.type;S.trussManual=false;const got=[],miss=[];const put=(k,v,lab)=>{if(v){S[k]=v;got.push(`${lab} ${v}`)}else miss.push(lab)};
+  if(!quiet)S.secs=null;S.type=r.type;S.trussManual=false;S.ftx=false;const got=[],miss=[];const put=(k,v,lab)=>{if(v){S[k]=v;got.push(`${lab} ${v}`)}else miss.push(lab)};
   if(r.type==='mono'){
     Object.assign(S,DEF.free);S.type='free';put('W',r.len,'길이');put('H',r.span,'단면 폭');put('fhF',r.hF,'앞쪽(기둥) 높이');
     S.fhB=(+S.fhF||2400)+(+r.rise||700);got.push(`뒤쪽 높이 ${S.fhF}+${r.rise||700}`);S.fyp=0;S.fcurve='line';S.feave=400;S.fstairs=false;
@@ -1064,7 +1069,7 @@ for(const k of INK){const el=$(k);el.addEventListener(k==='site'?'input':'change
   S[k]=NUMK.includes(k)?+el.value:el.value;if(k==='type'){S.trussManual=false;const fresh=S.type==='step'&&!S.stN||S.type==='flow'&&!S.fseg;for(const[d,v]of Object.entries(DEF[S.type]||{}))if(S[d]==null||S[d]==='')S[d]=v;if(fresh)Object.assign(S,DEF[S.type]);S.grid=null;setInputs()}all()})}
 function alertPw(){const n=$('recNote');n.textContent='지붕재 폭은 최대 1000mm예요. 1000으로 맞췄어요.';n.hidden=false}
 $('stairs').addEventListener('change',()=>{S.stairs=$('stairs').checked;drawSec();D3.s=true;if(T&&T.loop)sync3D()});
-for(const k of['truss','trussL','pdf3d','pdfDraw','pdfSite'])$(k).addEventListener('change',()=>{S[k]=$(k).checked;if(k[0]==='t')S.trussManual=true;save();if(k[0]==='t'){drawSec();D3.s=true;if(T&&T.loop)sync3D()}});
+for(const k of['truss','trussL','ftx','pdf3d','pdfDraw','pdfSite'])$(k).addEventListener('change',()=>{S[k]=$(k).checked;if(k[0]==='t')S.trussManual=true;save();if(k[0]==='t'||k==='ftx'){drawSec();D3.s=true;if(T&&T.loop)sync3D()}});
 function setMode(m){S.mode=m;$('mCol').setAttribute('aria-pressed',m==='col');$('mCell').setAttribute('aria-pressed',m==='cell');save()}
 $('mCol').onclick=()=>setMode('col');$('mCell').onclick=()=>setMode('cell');
 document.addEventListener('click',e=>{
@@ -1190,7 +1195,7 @@ function freeGeo(){
   const rows=(S.rows||[]).map(r=>{const y=cl(mm(r.y),0,D);let fr=fx(r.frames,g.W);if(!fr.length){const n=Math.max(1,Math.ceil(Math.max(0,W-1)/3.5));fr=Array.from({length:n+1},(_,i)=>.5+Math.max(0,W-1)*i/n)}
     return{y,rad:cl(mm(r.d||165.2)/2,.015,.2),base:r.base===''||r.base==null||!isFinite(+r.base)?stairBase(y):mm(r.base),fr,truss:!!r.truss}});
   let zc=0;for(let i=0;i<=40;i++)zc=Math.max(zc,zr(D*i/40));
-  return{stand:1,free:1,W,D,zr,zc,cw:g.cw,rows,stairs,s0,tread,riser,sn,frameX:rows.length?rows[0].fr[0]:.5};
+  return{stand:1,free:1,ftx:!!S.ftx&&rows.length>=2,W,D,zr,zc,cw:g.cw,rows,stairs,s0,tread,riser,sn,frameX:rows.length?rows[0].fr[0]:.5};
 }
 function lTruss(cyl,box,W,y,tt){const tb=tt-.3,x0=.05,x1=W-.05,n=Math.max(4,2*Math.round((x1-x0)/.7));
   box([x0,y,tt],[x1,y,tt],.08,.08);box([x0,y,tb],[x1,y,tb],.08,.08);
@@ -1206,7 +1211,10 @@ function freeMembers(M){
   for(const x of fs)arc(x,.12,D-.06,gz,(a,b)=>cyl(a,b,.0635));
   // 트러스가 있으면 Z자 가운데 세로재(일자) 자리에 같은 가로살
   if(rows.some(r=>r.truss)&&!fs.some(x=>Math.abs(x-W/2)<.05))arc(W/2,.12,D-.06,gz,(a,b)=>cyl(a,b,.0635));
-  for(const r of rows){let top=gz(r.y)-.0635;if(r.truss){const tt=top-.04;lTruss(cyl,box,W,r.y,tt);top=tt}
+  if(M.ftx){const ys=rows.map(r=>r.y),ya=Math.min(...ys)-.05,yb=Math.max(...ys)+.05,n=Math.max(4,2*Math.round((yb-ya)/.7)),tz=y=>gz(y)-.1,bz=y=>gz(y)-.4;
+    for(const x of fs){for(let i=0;i<n;i++){const a=ya+(yb-ya)*i/n,b=ya+(yb-ya)*(i+1)/n,up=i>=n/2;box([x,a,tz(a)],[x,b,tz(b)],.08,.08);box([x,a,bz(a)],[x,b,bz(b)],.08,.08);cyl([x,a,up?bz(a)+.04:tz(a)-.04],[x,b,up?tz(b)-.04:bz(b)+.04],.03175)}
+      for(let i=0;i<=n;i++){const y=ya+(yb-ya)*i/n;cyl([x,y,bz(y)+.04],[x,y,tz(y)-.04],.03175)}}}
+  for(const r of rows){let top=gz(r.y)-.0635-(M.ftx?.35:0);if(r.truss){const tt=top-.04;lTruss(cyl,box,W,r.y,tt);top=tt}
     for(const x of r.fr){const b=r.base;if(top-b<.3)continue;const rc=r.rad+.018,cv=b+Math.min(2,(top-b)*.68);
       cyl([x,r.y,b],[x,r.y,top],r.rad);cyl([x,r.y,b],[x,r.y,cv],rc,'cover');cyl([x,r.y,cv-.012],[x,r.y,cv+.012],rc+.006,'trim');cyl([x,r.y,b],[x,r.y,b+.025],rc+.006,'trim')}}
   if(M.stairs){const yEnd=D-.2;for(let k=1;k<=M.sn&&M.s0+(k-1)*M.tread<yEnd-.05;k++){const ya=M.s0+(k-1)*M.tread;L.push({t:'s',a:[-.4,ya,(k-1)*M.riser],b:[W+.4,yEnd,k*M.riser],m:'conc'})}}
@@ -1880,7 +1888,7 @@ async function importFile(f){SITES=null;SITE=-1;renderSites();
       ovMsg('도면 안의 글자와 치수를 찾는 중이에요…');await new Promise(r=>setTimeout(r,20));
       const d=dxfDrawing(text);
       if(!d.text.trim()&&!d.src){ovFail('CAD 도면이 비어 있어요. 모형(Model) 공간에 그려진 도면인지 확인해 주세요.');return}
-      if(DW.length>=3){ovState();ovMsg('도면은 3장까지 넣을 수 있어요. 하나를 빼고 넣어 주세요.');return}
+      if(DW.length>=8){ovState();ovMsg('도면은 8장까지 넣을 수 있어요. 하나를 빼고 넣어 주세요.');return}
       // 도면 틀이 여러 장: 한 현장 도면 묶음(8장 이하)이면 전부 같이 인식, 아주 많으면(여러 제품 모음) 고르게 함
       if(d.sheets.length>=2&&d.sheets.length<=8){const lab={};d.sheets.forEach(sh=>lab[sh.label]=(lab[sh.label]||0)+1);
         for(let i=0;i<d.sheets.length;i++){const sh=d.sheets[i];ovMsg(`${f.name} — 도면 ${i+1}/${d.sheets.length}장 읽는 중이에요.`);await new Promise(r=>setTimeout(r,10));const d2=dxfDrawing(d.parsed,sh);if(d2&&((d2.text||'').trim()||d2.src))await addDrawing(`${f.name} · ${sh.label}${lab[sh.label]>1?' ('+(d.sheets.slice(0,i+1).filter(x=>x.label===sh.label).length)+')':''}`,d2,true)}

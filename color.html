@@ -243,6 +243,7 @@ body.dragging::after{content:'여기에 놓으면 도면으로 넣어요';positi
         <label data-ty="step">맨 위 계단참 높이 (mm, 비우면 자동)<input type="number" id="stGt" min="0" step="10"></label>
         <label data-ty="step">반대쪽 기둥 줄 자리 (한쪽 끝에서 mm, 비우면 끝에서 150)<input type="number" id="stXb" min="0" step="10"></label>
         <label data-ty="step">계단 폭 (한쪽 끝에서 옆 벽까지 mm, 비우면 차양보다 400씩 넓게)<input type="number" id="stSb" min="0" step="10"></label>
+        <label data-ty="step">맨 위 계단참 길이 (mm, 비우면 400)<input type="number" id="stLand" min="0" step="10"></label>
       </div>
       <label style="margin-top:10px" data-ty="arch stand"><span data-ty="arch">기둥 줄 위치</span><span data-ty="stand">앞 기둥 위치</span> (mm, 길이 방향 한쪽 끝부터, 쉼표)<input type="text" id="frames" inputmode="numeric"></label>
       <label data-ty="flow" style="margin-top:10px">지붕 구간 (mm, 위쪽 끝부터 지붕을 따라 잰 길이, 경사 구간은 뒤에 '경사')<input type="text" id="fseg" placeholder="4400, 4000경사, 1500, 4600경사, 800"></label>
@@ -547,14 +548,14 @@ function renderFiles(){
   $('dwlOv').innerHTML=html;$('dwlAs').innerHTML=html||'<span class="hint">넣은 도면이 없어요.</span>';$('dzIcon').innerHTML=ICON;
   }
 const PDFJS='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
-async function readFile(f){
+async function readFile(f,pn){
   if(f.type==='application/pdf'||/\.pdf$/i.test(f.name)){
     await lib(PDFJS+'pdf.min.js');await lib(PDFJS+'pdf.worker.min.js');
     const P=window.pdfjsLib||window['pdfjs-dist/build/pdf'];const doc=await P.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise;
-    let text='',vtext='';const ang=[],nums=[];for(let p=1;p<=Math.min(doc.numPages,5);p++){try{const tc=await (await doc.getPage(p)).getTextContent();const it=tc.items.filter(i=>i.str&&i.str.trim());text+=' \n '+it.map(i=>i.str).join(' ');
-      if(p===1){const an=i=>Math.atan2(i.transform[1],i.transform[0])*180/Math.PI,hist={};it.forEach(i=>{if(i.transform){const k=Math.round(an(i)/5)*5;hist[k]=(hist[k]||0)+1}});const m=+(Object.entries(hist).sort((a,b)=>b[1]-a[1])[0]||[0])[0],mr=m*Math.PI/180;
+    let text='',vtext='';const ang=[],nums=[];const PN=pn||1;for(let p=PN;p<=(pn?pn:Math.min(doc.numPages,5));p++){try{const tc=await (await doc.getPage(p)).getTextContent();const it=tc.items.filter(i=>i.str&&i.str.trim());text+=' \n '+it.map(i=>i.str).join(' ');
+      if(p===PN){const an=i=>Math.atan2(i.transform[1],i.transform[0])*180/Math.PI,hist={};it.forEach(i=>{if(i.transform){const k=Math.round(an(i)/5)*5;hist[k]=(hist[k]||0)+1}});const m=+(Object.entries(hist).sort((a,b)=>b[1]-a[1])[0]||[0])[0],mr=m*Math.PI/180;
         it.forEach(i=>{const t=i.str.trim();if(!i.transform||!/^\d{1,3}(,\d{3})+$|^\d+$/.test(t))return;let d=an(i)-m;while(d>90)d-=180;while(d<=-90)d+=180;const v=+t.replace(/,/g,''),x=i.transform[4]*Math.cos(mr)+i.transform[5]*Math.sin(mr);nums.push({v,x,d});if(Math.abs(d)>8&&Math.abs(d)<82)ang.push({v,a:+d.toFixed(1),x})})}const isV=i=>i.transform&&Math.abs(i.transform[1])>Math.abs(i.transform[0]),rot=it.filter(isV).length>it.length/2;vtext+=' '+it.filter(i=>i.transform&&isV(i)!==rot).map(i=>i.str).join(' ')}catch(e){}}
-    let circ=[],segs=[],scale=null,dims=[],tx=null;try{const pg1=await doc.getPage(1),vt=pg1.getViewport({scale:1}).transform,ol=await pg1.getOperatorList(),O=P.OPS,st=[];let m=[1,0,0,1,0,0];
+    let circ=[],segs=[],scale=null,dims=[],tx=null;try{const pg1=await doc.getPage(PN),vt=pg1.getViewport({scale:1}).transform,ol=await pg1.getOperatorList(),O=P.OPS,st=[];let m=[1,0,0,1,0,0];
       const mul=(a,b)=>[a[0]*b[0]+a[2]*b[1],a[1]*b[0]+a[3]*b[1],a[0]*b[2]+a[2]*b[3],a[1]*b[2]+a[3]*b[3],a[0]*b[4]+a[2]*b[5]+a[4],a[1]*b[4]+a[3]*b[5]+a[5]];
       for(let i=0;i<ol.fnArray.length&&circ.length<400;i++){const fn=ol.fnArray[i],a=ol.argsArray[i];if(fn===O.save)st.push(m);else if(fn===O.restore)m=st.pop()||m;else if(fn===O.transform)m=mul(m,a);
         else if(fn===O.constructPath&&a[0].filter(o=>o===O.curveTo).length>=2){const c=a[1],M=mul(vt,m),xs=[],ys=[];for(let k=0;k+1<c.length;k+=2){xs.push(M[0]*c[k]+M[2]*c[k+1]+M[4]);ys.push(M[1]*c[k]+M[3]*c[k+1]+M[5])}
@@ -567,19 +568,24 @@ async function readFile(f){
         let bl=null;for(const g of segs){const dx=g[2]-g[0],dy=g[3]-g[1],L=Math.hypot(dx,dy);if(L<fs*2)continue;if(Math.abs(dx/L*dv[1]-dy/L*dv[0])>.05)continue;const px=P0[0]-g[0],py=P0[1]-g[1],al=(px*dx+py*dy)/L,pd=Math.abs(px*dy-py*dx)/L;if(al<0||al>L||pd>fs*3)continue;if(!bl||pd<bl.pd)bl={pd,L}}
         dims.push({v,x:P0[0],y:P0[1],a:Math.atan2(-dv[1],dv[0])*180/Math.PI});if(bl)est.push(v/bl.L)}
       // 한 쪽짜리 PDF: 글자 위치(여러 구간이 한 장에 있을 때 구간별로 나눔)
-      if(doc.numPages===1){tx=[];for(const i of tc1.items){const t=(i.str||'').trim();if(!t||!i.transform)continue;const e=i.transform[4],f0=i.transform[5];tx.push({x:vt[0]*e+vt[2]*f0+vt[4],y:vt[1]*e+vt[3]*f0+vt[5],s:t,v:Math.abs(i.transform[1])>Math.abs(i.transform[0])})}}
+      if(doc.numPages===1||pn){tx=[];for(const i of tc1.items){const t=(i.str||'').trim();if(!t||!i.transform)continue;const e=i.transform[4],f0=i.transform[5];tx.push({x:vt[0]*e+vt[2]*f0+vt[4],y:vt[1]*e+vt[3]*f0+vt[5],s:t,v:Math.abs(i.transform[1])>Math.abs(i.transform[0])})}}
       if(est.length>=2){est.sort((a,b)=>a-b);const md=est[est.length>>1],ok=est.filter(e=>Math.abs(e/md-1)<.04);if(ok.length>=2)scale=ok.reduce((a,b)=>a+b,0)/ok.length}
     }catch(e){circ=[];scale=null;dims=[];tx=null}
-    const pg=await doc.getPage(1),v0=pg.getViewport({scale:1}),v=pg.getViewport({scale:Math.min(5,(text.trim()?2600:4200)/Math.max(v0.width,v0.height))});
+    const pg=await doc.getPage(PN),v0=pg.getViewport({scale:1}),v=pg.getViewport({scale:Math.min(5,(text.trim()?2600:4200)/Math.max(v0.width,v0.height))});
     const c=document.createElement('canvas');c.width=Math.round(v.width);c.height=Math.round(v.height);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);
-    await pg.render({canvasContext:g,viewport:v}).promise;return{name:f.name,src:c.toDataURL('image/jpeg',.9),text:text.trim()?text.slice(0,20000):'',vtext:vtext.slice(0,5000),ang,nums,circ,scale,dims,tx}}
+    await pg.render({canvasContext:g,viewport:v}).promise;return{np:doc.numPages,name:pn?`${f.name} · ${pn}쪽`:f.name,src:c.toDataURL('image/jpeg',.9),text:text.trim()?text.slice(0,20000):'',vtext:vtext.slice(0,5000),ang,nums,circ,scale,dims,tx}}
   if(!f.type.startsWith('image/'))throw new Error('type');
   const src=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(f)});return{name:f.name,src,text:'',vtext:''}}
 async function addFiles(files){/* 한 번에 고른 파일만 새 도면: 전에 넣은 도면·구간·차양은 지우고 새로 인식 */DW.length=0;S.secs=null;S.cur=0;SITES=null;SITE=-1;renderSites();renderSecs();renderFiles();
   const cad=[...files].filter(CX.isCad);if(cad.length){for(const f of cad)await CX.importFile(f);files=[...files].filter(f=>!CX.isCad(f));if(!files.length)return}
   const list=[...files].slice(0,8-DW.length);if(!list.length){ovMsg('도면은 8장까지 넣을 수 있어요.');return}
   if(ST!==1)stage(1);$('ov').classList.remove('idle');$('ovT').textContent='도면을 인식 중이에요…';ovMsg('파일을 열고 있어요.');
-  for(const f of list){try{const d=await readFile(f);d.img=await new Promise(res=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>res(null);im.src=d.src});if(d.img)DW.push(d)}catch(e){ovMsg(f.name+'을(를) 열지 못했어요. PDF나 이미지 파일인지 확인해 주세요.')}}
+  const img=d=>new Promise(res=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>res(null);im.src=d.src});
+  for(const f of list){try{const d=await readFile(f);
+      // 여러 쪽 PDF(견적서 + 배치도·입면도·단면도 묶음): 쪽마다 따로 도면으로 읽음, 견적서 쪽은 뺌
+      if(d.np>1){const isQ=x=>/見\s*積|견\s*적\s*(금\s*액|일\s*자|서)/.test(x.text||'')&&!/[배입단평]\s*[치면]\s*도/.test(x.text||'');
+        for(let p=1;p<=Math.min(d.np,10)&&DW.length<8;p++){ovMsg(`${f.name} — ${p}/${d.np}쪽 읽는 중이에요.`);const q=await readFile(f,p);if(isQ(q))continue;q.img=await img(q);if(q.img)DW.push(q)}continue}
+      d.img=await img(d);if(d.img)DW.push(d)}catch(e){ovMsg(f.name+'을(를) 열지 못했어요. PDF나 이미지 파일인지 확인해 주세요.')}}
   renderFiles();if(!DW.length){ovFail('넣은 파일을 열지 못했어요. PDF·이미지·엑셀·CAD(dxf, dwg) 파일인지 확인해 주세요.');return}recognize();
 }
 document.querySelectorAll('input[data-add]').forEach(inp=>inp.addEventListener('change',()=>{const fs=[...inp.files];inp.value='';if(fs.length)addFiles(fs)}));
@@ -945,9 +951,9 @@ function elevSecs(){const LRE=/차\s*양\s*(\d{1,2}(?:\s*-\s*\d{1,2})?)\s*구\s*
   const inv=d=>{const L=(d.tx||[]).filter(t=>idOf(t.s)||/[입단배]\s*[면치]\s*도/.test(t.s));return L.length>0&&L.filter(t=>t.v).length*2>L.length},hz=(d,t)=>!(+t.a)&&!!t.v===inv(d),vt=(d,t)=>!(+t.a)&&!!t.v!==inv(d);
   const SD=DW.filter(d=>d!==E&&d!==P&&/단\s*면\s*도/.test(d.text||'')).map(d=>{const ids=[...new Set((d.tx||[]).map(t=>idOf(t.s)).filter(Boolean))];return ids.length===1?{d,id:ids[0]}:null}).filter(Boolean);
   if(SD.length<2||new Set(SD.map(q=>q.id)).size!==SD.length)return false;
-  const H=E.tx.filter(t=>isN(t)&&hz(E,t)).map(t=>({v:Math.round(nv(t)),x:t.x})),lab=id=>E.tx.find(t=>idOf(t.s)===id);
+  const H=E.tx.filter(t=>isN(t)&&hz(E,t)).map(t=>({v:Math.round(nv(t)),x:t.x,y:t.y})),lab=id=>E.tx.find(t=>idOf(t.s)===id);
   // 입면도 이어진 치수: a+b=T (글자 가운데 사이 거리로 축척 확인)
-  let ch=null;for(const T of H)for(const a of H)for(const b of H){if(a===b||a.x>=b.x||a.v+b.v!==T.v)continue;const k=(b.x-a.x)/((a.v+b.v)/2);if(!(k>.02&&k<50))continue;const x0=a.x-a.v/2*k;if(Math.abs(x0+T.v/2*k-T.x)>T.v*k*.03)continue;if(!ch)ch={k,x0,parts:[a,b],T}}
+  let ch=null;for(const T of H)for(const a of H)for(const b of H){if(a===b||a.x>=b.x||a.v+b.v!==T.v)continue;const k=(b.x-a.x)/((a.v+b.v)/2);if(!(k>.02&&k<50))continue;const x0=a.x-a.v/2*k;if(Math.abs(x0+T.v/2*k-T.x)>T.v*k*.25)continue;/* 전체 치수 글자가 가운데가 아닐 때도 있음 */if(!ch)ch={k,x0,parts:[a,b],T}}
   if(!ch)return false;const k=ch.k,X=x=>(x-ch.x0)/k;
   const out=[];
   for(const {d,id} of SD){const hs=d.tx.filter(t=>isN(t)&&hz(d,t)).map(t=>({v:Math.round(nv(t)),x:t.x})),vs=d.tx.filter(t=>isN(t)&&vt(d,t)).map(t=>Math.round(nv(t)));
@@ -961,13 +967,16 @@ function elevSecs(){const LRE=/차\s*양\s*(\d{1,2}(?:\s*-\s*\d{1,2})?)\s*구\s*
     else if(rep.length>=2){// 계단형: 같은 구간 길이가 입면도에 되풀이됨
       const xs=rep.map(t=>X(t.x)).sort((a,b)=>a-b),p=Math.round((xs[xs.length-1]-xs[0])/(xs.length-1)/10)*10;
       out.push({id,kind:'step',n:rep.length,L:tot,pitch:p,Xlo:xs[0]-tot/2,Xhi:xs[xs.length-1]+tot/2,hgt:big||2600,drop:sm||900})}
-    else return false}
+    else{// 출입구 차양(계단 위 계단참): 단면도 폭 하나 + 기둥 높이·처마, 길이는 입면도에서 그 구간 이름표 옆 치수(5500)
+      const Lb=lab(id),cnt=v=>H.filter(t=>t.v===v).length;if(!Lb)return false;
+      const t=H.filter(t=>t.v>=1500&&t!==ch.T&&!ch.parts.includes(t)&&cnt(t.v)===1&&t.y!=null).sort((a,b)=>Math.hypot(a.x-Lb.x,a.y-Lb.y)-Math.hypot(b.x-Lb.x,b.y-Lb.y))[0];if(!t)return false;
+      out.push({id,kind:'cant',len:t.v,X0:X(t.x)-t.v/2,span:tot,hgt:big||2800,drop:sm||900})}}
   const sh=out.filter(q=>q.kind==='shed');if(!sh.length)return false;const Wf=Math.max(...sh.map(q=>q.span));
   // 계단형 구간 폭: 배치도 가로 치수 중 다른 구간 폭이 아닌 것, 그 구간 이름표에 가까운 것
   const used=new Set([Wf,...sh.map(q=>q.span),ch.T.v,...ch.parts.map(p=>p.v)]);
   for(const q of out.filter(q=>q.kind==='step')){let w=0;if(P){const pl=P.tx.find(t=>idOf(t.s)===q.id),c=P.tx.filter(t=>isN(t)&&hz(P,t)&&!used.has(Math.round(nv(t)))&&nv(t)>=1500&&nv(t)<=8000);
       if(c.length)w=Math.round(nv(pl?c.sort((a,b)=>Math.hypot(a.x-pl.x,a.y-pl.y)-Math.hypot(b.x-pl.x,b.y-pl.y))[0]:c[0]))}q.W=w||3000}
-  const keep=snapSec(),secs=[];let off=0;const big=sh.reduce((a,b)=>b.span>a.span?b:a);
+  const keep=snapSec(),secs=[];let off=0,gt=0,shift=0,stepI=-1;const big=sh.reduce((a,b)=>b.span>a.span?b:a);
   out.sort((a,b)=>a.id.localeCompare(b.id,undefined,{numeric:true})).forEach(q=>{
     if(q.kind==='shed'){// 연결통로(경사 차양 구간들)는 한 지붕처럼: 낮은 곡선 처마 줄을 맞추고, 좁은 구간은 넓은 구간과 같은 기울기
       const rise=q===big?q.rise:Math.round(big.rise*(q.span-600)/Math.max(1,big.span-600));
@@ -977,14 +986,23 @@ function elevSecs(){const LRE=/차\s*양\s*(\d{1,2}(?:\s*-\s*\d{1,2})?)\s*구\s*
       S.rows=[...new Set(ys.map(v=>Math.round(v)))].sort((a,b)=>a-b).map(y=>({y,base:'',d:q.dia,frames:'',truss:true}));S.ftx=true;S.trussManual=true;
       S.note=`[차양 ${q.id}구간] 한쪽으로 기운 경사 차양(낮은 끝이 곡선으로 꺾임)으로 알아봤어요. 길이 ${q.len}(입면도), 폭 ${q.parts.join('+')}=${q.span}, 낮은 쪽 높이 ${q.hF}, 높은 쪽 +${q.rise}(단면도)${rise!==q.rise?` → 연결통로가 한 지붕처럼 이어지게 옆 구간과 같은 기울기로 +${rise}`:''}.`;
       S.grid=null;fitGrid();S.grid=S.grid.map(r=>r.map((_,c)=>patColor(c+off)));off+=geo().cw.length;secs.push({n:secs.length+1,name:`차양 ${q.id}구간`,st:snapSec(),ax:q.X0+q.len/2,az:Wf-q.span/2,rot:0,flip:true})}
+    else if(q.kind==='cant'){// 계단 맨 위 계단참 위: 한 줄 기둥, 연결통로·건물 쪽으로 곡선 처마
+      const top=gt+q.hgt+q.drop;Object.assign(S,cp(DEF.free),{type:'free',W:q.len,H:q.span,split:String(q.span),fhF:top,fhB:top-150,fyp:0,fcurve:'line',feave:900,fstairs:false,
+        rows:[{y:Math.round(q.span*.3),base:gt,d:101.6,frames:`300,${q.len-300}`,truss:false}],ftx:false,trussManual:true});
+      S.note=`[차양 ${q.id}구간] 계단 위 계단참의 출입구 차양(한 줄 기둥, 앞 곡선 처마)으로 알아봤어요. 길이 ${q.len}(입면도), 폭 ${q.span}, 기둥 ${q.hgt} + 처마 ${q.drop}(단면도), 계단참 높이 ${gt}.`;
+      S.grid=null;fitGrid();S.grid=S.grid.map(r=>r.map((_,c)=>patColor(c+off)));off+=geo().cw.length;
+      secs.push({n:secs.length+1,name:`차양 ${q.id}구간`,st:snapSec(),ax:q.X0+q.len/2+shift,az:q.span/2,rot:0,flip:true,cant:q})}
     else{const Re=600;Object.assign(S,cp(DEF.step),{type:'step',stN:q.n,H:q.L,W:q.W,stP:q.pitch,stD:q.drop,stHc:q.hgt+q.drop,stR:Re,stFall:Math.max(0,q.drop-Re),stY1:100,stY2:'',stairs:true,stGt:Math.max((q.n-1)*q.drop+900,Math.max(...sh.map(o=>o.hF+o.rise))+60-(q.hgt+q.drop)+q.n*q.drop)});
       S.note=`[차양 ${q.id}구간] 계단 위 계단형 차양으로 알아봤어요. ${q.n}구간 × ${q.L}(간격 ${q.pitch}, 구간마다 ${q.drop} 내려감), 폭 ${q.W}(배치도), 기둥 높이 ${q.hgt}(단면도).`;
       const nar=sh.reduce((a,b)=>b.span<a.span?b:a),gap=Wf-nar.span;let ax=(q.Xlo+q.Xhi)/2;
       if(nar!==big&&gap>600&&gap<q.W){S.stXb=gap-150;S.stSb=gap}
       {const M=stepGeo(),D=M.D*1000;let mx=0;for(let i=0;i<M.n;i++)for(const u of M.posts(i))mx=Math.max(mx,(M.secs[i].y0+u)*1000);
-        const xmin=ax-(mx-D/2),end=big.X0+big.len+150;if(xmin<end&&xmin>big.X0)ax+=end-xmin}
+        const xmin=ax-(mx-D/2),end=big.X0+big.len+150;if(xmin<end&&xmin>big.X0){shift=end-xmin;ax+=shift}}
+      gt=+S.stGt||0;stepI=secs.length;
       fitGrid();autoTruss();secs.push({n:secs.length+1,name:`차양 ${q.id}구간`,st:snapSec(),ax,az:q.W/2,rot:STEPROT,flip:false,step:1})}});
   if(secs.length<2){Object.assign(S,keep);return false}
+  // 계단참을 출입구 차양 끝까지 늘림
+  {const C=secs.find(q=>q.cant),P0=secs[stepI];if(C&&P0){const st=P0.st;Object.assign(S,cp(st));const D=stepGeo().D*1000,topX=P0.ax+D/2,endX=C.ax+C.cant.len/2;if(endX>topX)st.stLand=Math.round(endX-topX+300)}secs.forEach(q=>delete q.cant)}
   S.secs=secs;S.cur=0;Object.assign(S,cp(secs[0].st));
   S.secNote=`이 도면 묶음(배치도·입면도·단면도 ${DW.length}장)에는 차양이 ${secs.length}개 구간(${secs.map(q=>q.name.replace('차양 ','')+' '+(q.st.type==='step'?`계단형 ${q.st.stN}구간`:`${q.st.W}×${q.st.H}`)).join(', ')})으로 나뉘어 있어서, 입면도·배치도대로 한 3D에 같이 놓았어요. 아래 구간 버튼으로 바꿔 가며 치수·색을 고칠 수 있어요.`;
   S.ready=true;UNDO.length=0;setInputs();all();secNoteShow();renderSecs();$('dims').open=true;stage(2);return true}
@@ -1012,7 +1030,7 @@ async function recognize0(){
     $('ovGo').hidden=true;$('tyStand').hidden=$('tyArch').hidden=$('tyFree').hidden=$('tyStep').hidden=$('tyFlow').hidden=false;FAILWHY=why;return}
   applyRec(r);
 }
-const DEF={free:{ftx:false,W:8000,H:3000,split:'3000',fhF:3000,fhB:3700,fyp:2400,fhp:3750,fcurve:'curve',fstairs:true,fs0:790,fsn:4,ftr:600,frs:300,rows:[{y:1100,base:'',d:165.2,frames:'',truss:true},{y:2300,base:'',d:127,frames:'',truss:false}]},stand:{W:8000,H:3000,split:'3000',hF:3000,rise:750,y1:1100,y2:2300,frames:'',frames2:''},arch:{W:7700,H:5100,split:'5100',eave:2600,crown:940,roofR:7073.5,colIn:500,frames:'',frames2:'',bend:'',skew:0},flow:{H:2850,pw:1000,split:'2850',fseg:'4400, 4000경사, 1500, 4600경사, 800',flH:3500,flAng:30,flRows:'1',flPy:340,fpos:'',stairs:true},step:{stSb:'',stXb:'',stGt:'',W:2500,H:3000,pw:1000,stN:5,stP:2500,stD:1000,stHc:2900,stFall:200,stR:500,stY1:650,stY2:2450,stairs:true}};let FAILWHY='';
+const DEF={free:{ftx:false,W:8000,H:3000,split:'3000',fhF:3000,fhB:3700,fyp:2400,fhp:3750,fcurve:'curve',fstairs:true,fs0:790,fsn:4,ftr:600,frs:300,rows:[{y:1100,base:'',d:165.2,frames:'',truss:true},{y:2300,base:'',d:127,frames:'',truss:false}]},stand:{W:8000,H:3000,split:'3000',hF:3000,rise:750,y1:1100,y2:2300,frames:'',frames2:''},arch:{W:7700,H:5100,split:'5100',eave:2600,crown:940,roofR:7073.5,colIn:500,frames:'',frames2:'',bend:'',skew:0},flow:{H:2850,pw:1000,split:'2850',fseg:'4400, 4000경사, 1500, 4600경사, 800',flH:3500,flAng:30,flRows:'1',flPy:340,fpos:'',stairs:true},step:{stLand:'',stSb:'',stXb:'',stGt:'',W:2500,H:3000,pw:1000,stN:5,stP:2500,stD:1000,stHc:2900,stFall:200,stR:500,stY1:650,stY2:2450,stairs:true}};let FAILWHY='';
 function pickType(t){Object.assign(S,DEF[t],{type:t,ready:true,model:'',trussManual:false,secs:null});S.grid=null;UNDO.length=0;S.note=FAILWHY+' '+({stand:'스탠드형',arch:'아치형',step:'계단형',flow:'계단 일체형',free:'자유형'}[t])+' 기본 치수로 보여 드려요. 아래 "치수·구조"에서 도면 치수로 고치면 3D에 바로 반영돼요.';
   setInputs();all();$('recNote').textContent=S.note;$('recNote').hidden=false;$('dims').open=true;$('tyStand').hidden=$('tyArch').hidden=$('tyFree').hidden=$('tyStep').hidden=$('tyFlow').hidden=true;stage(2)}
 $('tyStand').onclick=()=>pickType('stand');$('tyStep').onclick=()=>pickType('step');$('tyFlow').onclick=()=>pickType('flow');$('tyFree').onclick=()=>pickType('free');$('tyArch').onclick=()=>pickType('arch');
@@ -1052,7 +1070,7 @@ function applyRec(r,quiet){
 }
 
 // ---- 입력
-const NUMK=['stSb','stXb','stGt','skew','feave','flH','flAng','flPy','stN','stP','stD','stHc','stFall','stR','stY1','stY2','W','H','pw','eave','crown','roofR','colIn','hF','rise','y1','y2','fhF','fhB','fyp','fhp','fs0','fsn','ftr','frs'],INK=['bend','skew','stGt','stXb','stSb','feave','flH','flAng','flPy','flRows','fseg','fpos','stN','stP','stD','stHc','stFall','stR','stY1','stY2','W','H','pw','split','site','eave','crown','roofR','colIn','frames','frames2','hF','rise','y1','y2','type','fhF','fhB','fyp','fhp','fcurve','fs0','fsn','ftr','frs'];
+const NUMK=['stLand','stSb','stXb','stGt','skew','feave','flH','flAng','flPy','stN','stP','stD','stHc','stFall','stR','stY1','stY2','W','H','pw','eave','crown','roofR','colIn','hF','rise','y1','y2','fhF','fhB','fyp','fhp','fs0','fsn','ftr','frs'],INK=['bend','skew','stGt','stXb','stSb','stLand','feave','flH','flAng','flPy','flRows','fseg','fpos','stN','stP','stD','stHc','stFall','stR','stY1','stY2','W','H','pw','split','site','eave','crown','roofR','colIn','frames','frames2','hF','rise','y1','y2','type','fhF','fhB','fyp','fhp','fcurve','fs0','fsn','ftr','frs'];
 let LASTTY=null;
 function tyUI(){const st=S.type==='step';$('mCol').textContent=st?'구간 통째로':'열 단위';$('mCell').textContent=st?'지붕재 한 장씩':'칸 단위';
   if(st&&LASTTY!=='step'&&S.mode!=='cell')setMode('cell');LASTTY=S.type;document.querySelectorAll('#dims [data-ty],#dims [data-ty] [data-ty]').forEach(e=>e.hidden=!e.dataset.ty.split(' ').includes(S.type));renderRows()}
@@ -1265,7 +1283,7 @@ function stepMembers(M){
         cyl([x,y,b],[x,y,top],.0508);cyl([x,y,b],[x,y,cv],.068,'cover');cyl([x,y,cv-.012],[x,y,cv+.012],.074,'trim');cyl([x,y,b],[x,y,b+.025],.074,'trim')}}});
   // 계단: 맨 위 단 + 일정한 단으로 내려감
   const SB=+S.stSb>300?+S.stSb/1000:W+.4;// 계단 옆면(옆 연결통로 지붕이 붙는 벽)
-  if(M.stairs){Lm.push({t:'s',a:[-.4,-.4,0],b:[SB,M.ys0,M.Gt],m:'conc'});
+  if(M.stairs){Lm.push({t:'s',a:[-.4,+S.stLand>0?-S.stLand/1000:-.4,0],b:[SB,M.ys0,M.Gt],m:'conc'});
     const k=Math.max(2,Math.round(M.Gt/.17)),tr=(M.ye-M.ys0)/k;
     for(let i=0;i<k;i++){const z=M.Gt*(1-(i+1)/k);if(z<=.001)break;Lm.push({t:'s',a:[-.4,M.ys0+i*tr,0],b:[SB,M.ys0+(i+1)*tr,z],m:'conc'})}}
   return Lm;

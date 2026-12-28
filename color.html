@@ -986,12 +986,12 @@ function elevSecs(){const LRE=/차\s*양\s*(\d{1,2}(?:\s*-\s*\d{1,2})?)\s*구\s*
       S.rows=[...new Set(ys.map(v=>Math.round(v)))].sort((a,b)=>a-b).map(y=>({y,base:'',d:q.dia,frames:'',truss:true}));S.ftx=true;S.trussManual=true;
       S.note=`[차양 ${q.id}구간] 한쪽으로 기운 경사 차양(낮은 끝이 곡선으로 꺾임)으로 알아봤어요. 길이 ${q.len}(입면도), 폭 ${q.parts.join('+')}=${q.span}, 낮은 쪽 높이 ${q.hF}, 높은 쪽 +${q.rise}(단면도)${rise!==q.rise?` → 연결통로가 한 지붕처럼 이어지게 옆 구간과 같은 기울기로 +${rise}`:''}.`;
       S.grid=null;fitGrid();S.grid=S.grid.map(r=>r.map((_,c)=>patColor(c+off)));off+=geo().cw.length;secs.push({n:secs.length+1,name:`차양 ${q.id}구간`,st:snapSec(),ax:q.X0+q.len/2,az:Wf-q.span/2,rot:0,flip:true})}
-    else if(q.kind==='cant'){// 계단 맨 위 계단참 위 출입구 차양: 계단 반대쪽(앞)으로 길게 나와 그 끝에서 곡선 처마, 계단 쪽 끝은 평평하게 계단 차양 맨 윗단을 위에서 덮음
-      const top=Math.max(gt+q.hgt+q.drop,stTop+450),xb=stepXb||q.span-150;Object.assign(S,cp(DEF.free),{type:'free',W:q.span,H:q.len,split:String(q.len),fhF:top,fhB:top,fyp:0,fcurve:'line',feave:400,fstairs:false,
-        rows:[{y:700,base:gt,d:101.6,frames:`150,${xb}`,truss:false},{y:q.len-700,base:gt,d:101.6,frames:`150,${xb}`,truss:false}],ftx:false,trussManual:true});
-      S.note=`[차양 ${q.id}구간] 계단 위 계단참의 출입구 차양으로 알아봤어요. 길이 ${q.len}(입면도), 폭 ${q.span}, 기둥 ${q.hgt} + 처마 ${q.drop}(단면도), 계단참 높이 ${gt}. 앞으로 길게 나와 끝에서 곡선으로 꺾이고, 계단 쪽 끝은 계단 차양 맨 윗단을 위에서 덮어요.`;
+    else if(q.kind==='cant'){// 출입구 차양: 계단 맨 위 계단참에서, 계단에서 처마(계단 아래) 쪽을 볼 때 오른쪽(연결통로 반대편)으로 길게 뻗고 그 끝에서 곡선 처마. 계단 쪽 끝은 계단 차양 맨 윗단 옆을 위에서 덮음
+      const top=Math.max(gt+q.hgt+q.drop,stTop+450);Object.assign(S,cp(DEF.free),{type:'free',W:q.span,H:q.len,split:String(q.len),fhF:top,fhB:top,fyp:0,fcurve:'line',feave:900,fstairs:false,
+        rows:[{y:700,base:gt,d:101.6,frames:`300,${q.span-300}`,truss:false},{y:q.len-700,base:gt,d:101.6,frames:`300,${q.span-300}`,truss:false}],ftx:false,trussManual:true});
+      S.note=`[차양 ${q.id}구간] 계단 위 계단참의 출입구 차양으로 알아봤어요. 길이 ${q.len}(입면도), 폭 ${q.span}, 기둥 ${q.hgt} + 처마 ${q.drop}(단면도), 계단참 높이 ${gt}. 계단 맨 위에서 옆(연결통로 반대편)으로 길게 나가 끝에서 곡선으로 꺾여요.`;
       S.grid=null;fitGrid();S.grid=S.grid.map(r=>r.map((_,c)=>patColor(c+off)));off+=geo().cw.length;
-      secs.push({n:secs.length+1,name:`차양 ${q.id}구간`,st:snapSec(),ax:q.X0+q.len/2+shift,az:q.span/2,rot:CANTROT,flip:false,cant:q})}
+      secs.push({n:secs.length+1,name:`차양 ${q.id}구간`,st:snapSec(),ax:0,az:400-q.len/2,rot:0,flip:false,cant:q})}
     else{const Re=600;Object.assign(S,cp(DEF.step),{type:'step',stN:q.n,H:q.L,W:q.W,stP:q.pitch,stD:q.drop,stHc:q.hgt+q.drop,stR:Re,stFall:Math.max(0,q.drop-Re),stY1:100,stY2:'',stairs:true,stGt:Math.max((q.n-1)*q.drop+900,Math.max(...sh.map(o=>o.hF+o.rise))+60-(q.hgt+q.drop)+q.n*q.drop)});
       S.note=`[차양 ${q.id}구간] 계단 위 계단형 차양으로 알아봤어요. ${q.n}구간 × ${q.L}(간격 ${q.pitch}, 구간마다 ${q.drop} 내려감), 폭 ${q.W}(배치도), 기둥 높이 ${q.hgt}(단면도).`;
       const nar=sh.reduce((a,b)=>b.span<a.span?b:a),gap=Wf-nar.span;let ax=(q.Xlo+q.Xhi)/2;
@@ -1002,7 +1002,7 @@ function elevSecs(){const LRE=/차\s*양\s*(\d{1,2}(?:\s*-\s*\d{1,2})?)\s*구\s*
       fitGrid();autoTruss();secs.push({n:secs.length+1,name:`차양 ${q.id}구간`,st:snapSec(),ax,az:q.W/2,rot:STEPROT,flip:false,step:1})}});
   if(secs.length<2){Object.assign(S,keep);return false}
   // 계단참을 출입구 차양 끝까지 늘림
-  {const C=secs.find(q=>q.cant),P0=secs[stepI];if(C&&P0){const st=P0.st;Object.assign(S,cp(st));const D=stepGeo().D*1000,topX=P0.ax+D/2,endX=C.ax+C.cant.len/2;if(endX>topX)st.stLand=Math.round(endX-topX+300)}secs.forEach(q=>delete q.cant)}
+  {const C=secs.find(q=>q.cant),P0=secs[stepI];if(C&&P0){const st=P0.st;Object.assign(S,cp(st));const D=stepGeo().D*1000,topX=P0.ax+D/2,c=C.cant;C.ax=topX-c.span/2-100;st.stSide=c.len-400+300;st.stSideY=c.span+400}secs.forEach(q=>delete q.cant)}
   S.secs=secs;S.cur=0;Object.assign(S,cp(secs[0].st));
   S.secNote=`이 도면 묶음(배치도·입면도·단면도 ${DW.length}장)에는 차양이 ${secs.length}개 구간(${secs.map(q=>q.name.replace('차양 ','')+' '+(q.st.type==='step'?`계단형 ${q.st.stN}구간`:`${q.st.W}×${q.st.H}`)).join(', ')})으로 나뉘어 있어서, 입면도·배치도대로 한 3D에 같이 놓았어요. 아래 구간 버튼으로 바꿔 가며 치수·색을 고칠 수 있어요.`;
   S.ready=true;UNDO.length=0;setInputs();all();secNoteShow();renderSecs();$('dims').open=true;stage(2);return true}
@@ -1030,7 +1030,7 @@ async function recognize0(){
     $('ovGo').hidden=true;$('tyStand').hidden=$('tyArch').hidden=$('tyFree').hidden=$('tyStep').hidden=$('tyFlow').hidden=false;FAILWHY=why;return}
   applyRec(r);
 }
-const DEF={free:{ftx:false,W:8000,H:3000,split:'3000',fhF:3000,fhB:3700,fyp:2400,fhp:3750,fcurve:'curve',fstairs:true,fs0:790,fsn:4,ftr:600,frs:300,rows:[{y:1100,base:'',d:165.2,frames:'',truss:true},{y:2300,base:'',d:127,frames:'',truss:false}]},stand:{W:8000,H:3000,split:'3000',hF:3000,rise:750,y1:1100,y2:2300,frames:'',frames2:''},arch:{W:7700,H:5100,split:'5100',eave:2600,crown:940,roofR:7073.5,colIn:500,frames:'',frames2:'',bend:'',skew:0},flow:{H:2850,pw:1000,split:'2850',fseg:'4400, 4000경사, 1500, 4600경사, 800',flH:3500,flAng:30,flRows:'1',flPy:340,fpos:'',stairs:true},step:{stLand:'',stSb:'',stXb:'',stGt:'',W:2500,H:3000,pw:1000,stN:5,stP:2500,stD:1000,stHc:2900,stFall:200,stR:500,stY1:650,stY2:2450,stairs:true}};let FAILWHY='';
+const DEF={free:{ftx:false,W:8000,H:3000,split:'3000',fhF:3000,fhB:3700,fyp:2400,fhp:3750,fcurve:'curve',fstairs:true,fs0:790,fsn:4,ftr:600,frs:300,rows:[{y:1100,base:'',d:165.2,frames:'',truss:true},{y:2300,base:'',d:127,frames:'',truss:false}]},stand:{W:8000,H:3000,split:'3000',hF:3000,rise:750,y1:1100,y2:2300,frames:'',frames2:''},arch:{W:7700,H:5100,split:'5100',eave:2600,crown:940,roofR:7073.5,colIn:500,frames:'',frames2:'',bend:'',skew:0},flow:{H:2850,pw:1000,split:'2850',fseg:'4400, 4000경사, 1500, 4600경사, 800',flH:3500,flAng:30,flRows:'1',flPy:340,fpos:'',stairs:true},step:{stSide:'',stSideY:'',stLand:'',stSb:'',stXb:'',stGt:'',W:2500,H:3000,pw:1000,stN:5,stP:2500,stD:1000,stHc:2900,stFall:200,stR:500,stY1:650,stY2:2450,stairs:true}};let FAILWHY='';
 function pickType(t){Object.assign(S,DEF[t],{type:t,ready:true,model:'',trussManual:false,secs:null});S.grid=null;UNDO.length=0;S.note=FAILWHY+' '+({stand:'스탠드형',arch:'아치형',step:'계단형',flow:'계단 일체형',free:'자유형'}[t])+' 기본 치수로 보여 드려요. 아래 "치수·구조"에서 도면 치수로 고치면 3D에 바로 반영돼요.';
   setInputs();all();$('recNote').textContent=S.note;$('recNote').hidden=false;$('dims').open=true;$('tyStand').hidden=$('tyArch').hidden=$('tyFree').hidden=$('tyStep').hidden=$('tyFlow').hidden=true;stage(2)}
 $('tyStand').onclick=()=>pickType('stand');$('tyStep').onclick=()=>pickType('step');$('tyFlow').onclick=()=>pickType('flow');$('tyFree').onclick=()=>pickType('free');$('tyArch').onclick=()=>pickType('arch');
@@ -1070,7 +1070,7 @@ function applyRec(r,quiet){
 }
 
 // ---- 입력
-const NUMK=['stLand','stSb','stXb','stGt','skew','feave','flH','flAng','flPy','stN','stP','stD','stHc','stFall','stR','stY1','stY2','W','H','pw','eave','crown','roofR','colIn','hF','rise','y1','y2','fhF','fhB','fyp','fhp','fs0','fsn','ftr','frs'],INK=['bend','skew','stGt','stXb','stSb','stLand','feave','flH','flAng','flPy','flRows','fseg','fpos','stN','stP','stD','stHc','stFall','stR','stY1','stY2','W','H','pw','split','site','eave','crown','roofR','colIn','frames','frames2','hF','rise','y1','y2','type','fhF','fhB','fyp','fhp','fcurve','fs0','fsn','ftr','frs'];
+const NUMK=['stSide','stSideY','stLand','stSb','stXb','stGt','skew','feave','flH','flAng','flPy','stN','stP','stD','stHc','stFall','stR','stY1','stY2','W','H','pw','eave','crown','roofR','colIn','hF','rise','y1','y2','fhF','fhB','fyp','fhp','fs0','fsn','ftr','frs'],INK=['bend','skew','stGt','stXb','stSb','stLand','feave','flH','flAng','flPy','flRows','fseg','fpos','stN','stP','stD','stHc','stFall','stR','stY1','stY2','W','H','pw','split','site','eave','crown','roofR','colIn','frames','frames2','hF','rise','y1','y2','type','fhF','fhB','fyp','fhp','fcurve','fs0','fsn','ftr','frs'];
 let LASTTY=null;
 function tyUI(){const st=S.type==='step';$('mCol').textContent=st?'구간 통째로':'열 단위';$('mCell').textContent=st?'지붕재 한 장씩':'칸 단위';
   if(st&&LASTTY!=='step'&&S.mode!=='cell')setMode('cell');LASTTY=S.type;document.querySelectorAll('#dims [data-ty],#dims [data-ty] [data-ty]').forEach(e=>e.hidden=!e.dataset.ty.split(' ').includes(S.type));renderRows()}
@@ -1284,6 +1284,7 @@ function stepMembers(M){
   // 계단: 맨 위 단 + 일정한 단으로 내려감
   const SB=+S.stSb>300?+S.stSb/1000:W+.4;// 계단 옆면(옆 연결통로 지붕이 붙는 벽)
   if(M.stairs){Lm.push({t:'s',a:[-.4,+S.stLand>0?-S.stLand/1000:-.4,0],b:[SB,M.ys0,M.Gt],m:'conc'});
+    if(+S.stSide>0)Lm.push({t:'s',a:[-.4-S.stSide/1000,-.4,0],b:[-.4,Math.max(M.ys0,(+S.stSideY||0)/1000),M.Gt],m:'conc'});
     const k=Math.max(2,Math.round(M.Gt/.17)),tr=(M.ye-M.ys0)/k;
     for(let i=0;i<k;i++){const z=M.Gt*(1-(i+1)/k);if(z<=.001)break;Lm.push({t:'s',a:[-.4,M.ys0+i*tr,0],b:[SB,M.ys0+(i+1)*tr,z],m:'conc'})}}
   return Lm;

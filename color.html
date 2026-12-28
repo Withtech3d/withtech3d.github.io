@@ -976,7 +976,7 @@ function elevSecs(){const LRE=/차\s*양\s*(\d{1,2}(?:\s*-\s*\d{1,2})?)\s*구\s*
   const used=new Set([Wf,...sh.map(q=>q.span),ch.T.v,...ch.parts.map(p=>p.v)]);
   for(const q of out.filter(q=>q.kind==='step')){let w=0;if(P){const pl=P.tx.find(t=>idOf(t.s)===q.id),c=P.tx.filter(t=>isN(t)&&hz(P,t)&&!used.has(Math.round(nv(t)))&&nv(t)>=1500&&nv(t)<=8000);
       if(c.length)w=Math.round(nv(pl?c.sort((a,b)=>Math.hypot(a.x-pl.x,a.y-pl.y)-Math.hypot(b.x-pl.x,b.y-pl.y))[0]:c[0]))}q.W=w||3000}
-  const keep=snapSec(),secs=[];let off=0,gt=0,shift=0,stepI=-1;const big=sh.reduce((a,b)=>b.span>a.span?b:a);
+  const keep=snapSec(),secs=[];let off=0,gt=0,shift=0,stepI=-1,stTop=0;const big=sh.reduce((a,b)=>b.span>a.span?b:a);
   out.sort((a,b)=>a.id.localeCompare(b.id,undefined,{numeric:true})).forEach(q=>{
     if(q.kind==='shed'){// 연결통로(경사 차양 구간들)는 한 지붕처럼: 낮은 곡선 처마 줄을 맞추고, 좁은 구간은 넓은 구간과 같은 기울기
       const rise=q===big?q.rise:Math.round(big.rise*(q.span-600)/Math.max(1,big.span-600));
@@ -987,7 +987,7 @@ function elevSecs(){const LRE=/차\s*양\s*(\d{1,2}(?:\s*-\s*\d{1,2})?)\s*구\s*
       S.note=`[차양 ${q.id}구간] 한쪽으로 기운 경사 차양(낮은 끝이 곡선으로 꺾임)으로 알아봤어요. 길이 ${q.len}(입면도), 폭 ${q.parts.join('+')}=${q.span}, 낮은 쪽 높이 ${q.hF}, 높은 쪽 +${q.rise}(단면도)${rise!==q.rise?` → 연결통로가 한 지붕처럼 이어지게 옆 구간과 같은 기울기로 +${rise}`:''}.`;
       S.grid=null;fitGrid();S.grid=S.grid.map(r=>r.map((_,c)=>patColor(c+off)));off+=geo().cw.length;secs.push({n:secs.length+1,name:`차양 ${q.id}구간`,st:snapSec(),ax:q.X0+q.len/2,az:Wf-q.span/2,rot:0,flip:true})}
     else if(q.kind==='cant'){// 계단 맨 위 계단참 위: 한 줄 기둥, 연결통로·건물 쪽으로 곡선 처마
-      const top=gt+q.hgt+q.drop;Object.assign(S,cp(DEF.free),{type:'free',W:q.len,H:q.span,split:String(q.span),fhF:top,fhB:top-150,fyp:0,fcurve:'line',feave:900,fstairs:false,
+      const top=Math.max(gt+q.hgt+q.drop,stTop+250);Object.assign(S,cp(DEF.free),{type:'free',W:q.len,H:q.span,split:String(q.span),fhF:top,fhB:top,fyp:0,fcurve:'line',feave:900,fstairs:false,
         rows:[{y:Math.round(q.span*.3),base:gt,d:101.6,frames:`300,${q.len-300}`,truss:false}],ftx:false,trussManual:true});
       S.note=`[차양 ${q.id}구간] 계단 위 계단참의 출입구 차양(한 줄 기둥, 앞 곡선 처마)으로 알아봤어요. 길이 ${q.len}(입면도), 폭 ${q.span}, 기둥 ${q.hgt} + 처마 ${q.drop}(단면도), 계단참 높이 ${gt}.`;
       S.grid=null;fitGrid();S.grid=S.grid.map(r=>r.map((_,c)=>patColor(c+off)));off+=geo().cw.length;
@@ -998,7 +998,7 @@ function elevSecs(){const LRE=/차\s*양\s*(\d{1,2}(?:\s*-\s*\d{1,2})?)\s*구\s*
       if(nar!==big&&gap>600&&gap<q.W){S.stXb=gap-150;S.stSb=gap}
       {const M=stepGeo(),D=M.D*1000;let mx=0;for(let i=0;i<M.n;i++)for(const u of M.posts(i))mx=Math.max(mx,(M.secs[i].y0+u)*1000);
         const xmin=ax-(mx-D/2),end=big.X0+big.len+150;if(xmin<end&&xmin>big.X0){shift=end-xmin;ax+=shift}}
-      gt=+S.stGt||0;stepI=secs.length;
+      gt=+S.stGt||0;stepI=secs.length;stTop=gt+q.hgt+q.drop;
       fitGrid();autoTruss();secs.push({n:secs.length+1,name:`차양 ${q.id}구간`,st:snapSec(),ax,az:q.W/2,rot:STEPROT,flip:false,step:1})}});
   if(secs.length<2){Object.assign(S,keep);return false}
   // 계단참을 출입구 차양 끝까지 늘림
@@ -1238,7 +1238,7 @@ function freeMembers(M){
   if(M.ftx){const ys=rows.map(r=>r.y),ya=Math.min(...ys)-.05,yb=Math.max(...ys)+.05,n=Math.max(4,2*Math.round((yb-ya)/.7)),tz=y=>gz(y)-.1,bz=y=>gz(y)-.4;
     for(const x of fs){for(let i=0;i<n;i++){const a=ya+(yb-ya)*i/n,b=ya+(yb-ya)*(i+1)/n,up=i>=n/2;box([x,a,tz(a)],[x,b,tz(b)],.08,.08);box([x,a,bz(a)],[x,b,bz(b)],.08,.08);cyl([x,a,up?bz(a)+.04:tz(a)-.04],[x,b,up?tz(b)-.04:bz(b)+.04],.03175)}
       for(let i=0;i<=n;i++){const y=ya+(yb-ya)*i/n;cyl([x,y,bz(y)+.04],[x,y,tz(y)-.04],.03175)}}}
-  for(const r of rows){let top=gz(r.y)-.0635-(M.ftx?.35:0);if(r.truss){const tt=top-.04;lTruss(cyl,box,W,r.y,tt);top=tt}
+  for(const r of rows){let top=gz(r.y)-.0635-(M.ftx?.35:0);if(r.truss){const tt=M.ftx?gz(r.y)-.1:top-.04;lTruss(cyl,box,W,r.y,tt);top=M.ftx?tt-.3:tt}
     for(const x of r.fr){const b=r.base;if(top-b<.3)continue;const rc=r.rad+.018,cv=b+Math.min(2,(top-b)*.68);
       cyl([x,r.y,b],[x,r.y,top],r.rad);cyl([x,r.y,b],[x,r.y,cv],rc,'cover');cyl([x,r.y,cv-.012],[x,r.y,cv+.012],rc+.006,'trim');cyl([x,r.y,b],[x,r.y,b+.025],rc+.006,'trim')}}
   if(M.stairs){const yEnd=D-.2;for(let k=1;k<=M.sn&&M.s0+(k-1)*M.tread<yEnd-.05;k++){const ya=M.s0+(k-1)*M.tread;L.push({t:'s',a:[-.4,ya,(k-1)*M.riser],b:[W+.4,yEnd,k*M.riser],m:'conc'})}}

@@ -986,10 +986,10 @@ function elevSecs(){const LRE=/차\s*양\s*(\d{1,2}(?:\s*-\s*\d{1,2})?)\s*구\s*
       S.rows=[...new Set(ys.map(v=>Math.round(v)))].sort((a,b)=>a-b).map(y=>({y,base:'',d:q.dia,frames:'',truss:true}));S.ftx=true;S.trussManual=true;
       S.note=`[차양 ${q.id}구간] 한쪽으로 기운 경사 차양(낮은 끝이 곡선으로 꺾임)으로 알아봤어요. 길이 ${q.len}(입면도), 폭 ${q.parts.join('+')}=${q.span}, 낮은 쪽 높이 ${q.hF}, 높은 쪽 +${q.rise}(단면도)${rise!==q.rise?` → 연결통로가 한 지붕처럼 이어지게 옆 구간과 같은 기울기로 +${rise}`:''}.`;
       S.grid=null;fitGrid();S.grid=S.grid.map(r=>r.map((_,c)=>patColor(c+off)));off+=geo().cw.length;secs.push({n:secs.length+1,name:`차양 ${q.id}구간`,st:snapSec(),ax:q.X0+q.len/2,az:Wf-q.span/2,rot:0,flip:true})}
-    else if(q.kind==='cant'){// 계단 맨 위 계단참 위 출입구 차양: 계단 쪽 앞에서 곡선으로 꺾여 계단 차양 맨 윗단 끝을 위에서 덮음
+    else if(q.kind==='cant'){// 계단 맨 위 계단참 위 출입구 차양: 계단 반대쪽(앞)으로 길게 나와 그 끝에서 곡선 처마, 계단 쪽 끝은 평평하게 계단 차양 맨 윗단을 위에서 덮음
       const top=Math.max(gt+q.hgt+q.drop,stTop+450),xb=stepXb||q.span-150;Object.assign(S,cp(DEF.free),{type:'free',W:q.span,H:q.len,split:String(q.len),fhF:top,fhB:top,fyp:0,fcurve:'line',feave:400,fstairs:false,
-        rows:[{y:700,base:gt,d:101.6,frames:`150,${xb}`,truss:false},{y:q.len-300,base:gt,d:101.6,frames:`150,${xb}`,truss:false}],ftx:false,trussManual:true});
-      S.note=`[차양 ${q.id}구간] 계단 위 계단참의 출입구 차양으로 알아봤어요. 길이 ${q.len}(입면도), 폭 ${q.span}, 기둥 ${q.hgt} + 처마 ${q.drop}(단면도), 계단참 높이 ${gt}. 계단 쪽 앞 끝이 곡선으로 꺾여 계단 차양 맨 윗단을 위에서 덮어요.`;
+        rows:[{y:700,base:gt,d:101.6,frames:`150,${xb}`,truss:false},{y:q.len-700,base:gt,d:101.6,frames:`150,${xb}`,truss:false}],ftx:false,trussManual:true});
+      S.note=`[차양 ${q.id}구간] 계단 위 계단참의 출입구 차양으로 알아봤어요. 길이 ${q.len}(입면도), 폭 ${q.span}, 기둥 ${q.hgt} + 처마 ${q.drop}(단면도), 계단참 높이 ${gt}. 앞으로 길게 나와 끝에서 곡선으로 꺾이고, 계단 쪽 끝은 계단 차양 맨 윗단을 위에서 덮어요.`;
       S.grid=null;fitGrid();S.grid=S.grid.map(r=>r.map((_,c)=>patColor(c+off)));off+=geo().cw.length;
       secs.push({n:secs.length+1,name:`차양 ${q.id}구간`,st:snapSec(),ax:q.X0+q.len/2+shift,az:q.span/2,rot:CANTROT,flip:false,cant:q})}
     else{const Re=600;Object.assign(S,cp(DEF.step),{type:'step',stN:q.n,H:q.L,W:q.W,stP:q.pitch,stD:q.drop,stHc:q.hgt+q.drop,stR:Re,stFall:Math.max(0,q.drop-Re),stY1:100,stY2:'',stairs:true,stGt:Math.max((q.n-1)*q.drop+900,Math.max(...sh.map(o=>o.hF+o.rise))+60-(q.hgt+q.drop)+q.n*q.drop)});
@@ -1006,7 +1006,7 @@ function elevSecs(){const LRE=/차\s*양\s*(\d{1,2}(?:\s*-\s*\d{1,2})?)\s*구\s*
   S.secs=secs;S.cur=0;Object.assign(S,cp(secs[0].st));
   S.secNote=`이 도면 묶음(배치도·입면도·단면도 ${DW.length}장)에는 차양이 ${secs.length}개 구간(${secs.map(q=>q.name.replace('차양 ','')+' '+(q.st.type==='step'?`계단형 ${q.st.stN}구간`:`${q.st.W}×${q.st.H}`)).join(', ')})으로 나뉘어 있어서, 입면도·배치도대로 한 3D에 같이 놓았어요. 아래 구간 버튼으로 바꿔 가며 치수·색을 고칠 수 있어요.`;
   S.ready=true;UNDO.length=0;setInputs();all();secNoteShow();renderSecs();$('dims').open=true;stage(2);return true}
-let STEPROT=90,CANTROT=-90;
+let STEPROT=90,CANTROT=90;
 async function recognize0(){
   if(!DW.length){ovState();return}
   $('ov').classList.remove('idle');$('ovT').textContent='도면을 인식 중이에요…';ovMsg('도면 안의 치수 글자를 읽고 있어요.');
